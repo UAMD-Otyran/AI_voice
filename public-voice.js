@@ -90,6 +90,33 @@ async function request(url, options) {
 
 export class PublicVoiceServiceError extends Error {}
 
+async function readSynthesisResult(response) {
+  if (!response.body) return null;
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      const events = (buffer + (value ?? "")).split(/(?:\r\n|\n){2}/);
+      buffer = done ? "" : events.pop();
+      for (const event of events) {
+        const lines = event.split(/\r?\n/);
+        const name = lines.find((line) => line.startsWith("event:"))?.slice(6).trim();
+        if (name === "error") return null;
+        if (name === "complete") {
+          const payload = lines.filter((line) => line.startsWith("data:"))
+            .map((line) => line.slice(5).trimStart())
+            .join("\n");
+          return JSON.parse(payload);
+        }
+      }
+      if (done) return null;
+    }
+  } finally {
+    void reader.cancel().catch(() => {});
+  }
+}
+
 export async function generatePublicVoice(file, data, onQueue) {
   const reference = await referenceFor(file, Number(data.get("start")));
   try {
@@ -127,8 +154,7 @@ async function synthesizePublicVoice(reference, data, onQueue) {
     throw new PublicVoiceServiceError("Сервис не поставил запрос в очередь.");
   }
   onQueue();
-  const events = await (await request(`${callUrl}/${eventId}`)).text();
-  const completed = events.match(/^event: ?complete\r?\ndata: ?(.+)$/m);
+  const completed = await readSynthesisResult(await request(`${callUrl}/${eventId}`));
   if (!completed) {
     if (model === "qwen-fast" && !transcript) {
       throw new PublicVoiceServiceError("Qwen не вернул аудио. Можно указать точные слова из образца и попробовать снова.");
@@ -136,7 +162,7 @@ async function synthesizePublicVoice(reference, data, onQueue) {
     throw new PublicVoiceServiceError(model?.startsWith("qwen") ? "Сервис Qwen не вернул аудио." : "Сервис Chatterbox не вернул аудио.");
   }
 
-  const audio = JSON.parse(completed[1])?.[0];
+  const [audio] = completed;
   if (!audio?.url) throw new PublicVoiceServiceError("Сервис завершил запрос без аудио.");
   const output = new URL(audio.url, space);
   if (output.origin !== space.origin) throw new PublicVoiceServiceError("Сервис вернул неизвестный адрес аудио.");

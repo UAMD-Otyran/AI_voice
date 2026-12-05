@@ -1,5 +1,5 @@
 import { defaultBackend } from "./config.js";
-import { generatePublicVoice, PublicVoiceServiceError } from "./public-voice.js";
+import { generatePublicVoice, PublicVoiceServiceError } from "./public-voice.js?v=2";
 
 const form = document.querySelector("#voice-form");
 const status = document.querySelector("#status");
