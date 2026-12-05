@@ -89,7 +89,9 @@ async function request(url, options) {
 }
 
 export async function generatePublicVoice(file, data, onQueue) {
-  const { space, route, inputs } = providers.get(data.get("model")) ?? chatterbox;
+  const model = data.get("model");
+  const transcript = data.get("transcript")?.trim() ?? "";
+  const { space, route, inputs } = providers.get(model) ?? chatterbox;
   const api = new URL("/gradio_api/", space);
   const reference = await referenceFor(file, Number(data.get("start")));
   const upload = new FormData();
@@ -103,7 +105,7 @@ export async function generatePublicVoice(file, data, onQueue) {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      data: inputs(referenceFile, data.get("text").trim(), data.get("transcript")?.trim() ?? ""),
+      data: inputs(referenceFile, data.get("text").trim(), transcript),
     }),
   });
   const { event_id: eventId } = await response.json();
@@ -113,7 +115,12 @@ export async function generatePublicVoice(file, data, onQueue) {
   onQueue();
   const events = await (await request(`${callUrl}/${eventId}`)).text();
   const completed = events.match(/^event: complete\r?\ndata: (.+)$/m);
-  if (!completed) throw new Error("Бесплатный сервис не завершил озвучку. Попробуйте позже.");
+  if (!completed) {
+    if (model === "qwen-fast" && !transcript) {
+      throw new Error("Qwen не завершил озвучку. Укажите точные слова из образца и попробуйте снова.");
+    }
+    throw new Error("Бесплатный сервис не завершил озвучку. Попробуйте позже.");
+  }
 
   const [audio] = JSON.parse(completed[1]);
   if (!audio?.url) throw new Error("Сервис вернул ответ без аудио.");
