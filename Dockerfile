@@ -7,8 +7,7 @@ WORKDIR /app
 ENV HF_HUB_DISABLE_XET=1
 COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev
-COPY --chown=1000:1000 app.py ./
-COPY --chown=1000:1000 docs ./docs
+COPY --chown=1000:1000 app.py index.html config.js voice.js style.css ./
 RUN useradd --create-home --uid 1000 ai-voice
 USER ai-voice
 EXPOSE 7860

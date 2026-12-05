@@ -9,8 +9,7 @@ from threading import Lock
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, Response
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse, JSONResponse, Response
 
 MAX_VIDEO_BYTES = 50 * 1024 * 1024
 SYNTHESIS_LOCK = Lock()
@@ -121,4 +120,13 @@ def generate(
         SYNTHESIS_LOCK.release()
 
 
-app.mount("/", StaticFiles(directory=Path(__file__).parent / "docs", html=True), name="site")
+@app.get("/", include_in_schema=False)
+def site_index():
+    return FileResponse(Path(__file__).with_name("index.html"))
+
+
+@app.get("/{asset}", include_in_schema=False)
+def site_asset(asset: str):
+    if asset not in {"config.js", "voice.js", "style.css"}:
+        raise HTTPException(404)
+    return FileResponse(Path(__file__).with_name(asset))

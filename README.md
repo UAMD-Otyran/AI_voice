@@ -15,8 +15,8 @@ uv run --no-sync uvicorn app:app --host 127.0.0.1 --port 3000
 
 ## Публикация
 
-1. Разверните сервер из `Dockerfile` на хостинге с HTTPS. Например, создайте Docker Space на Hugging Face и загрузите туда `Dockerfile`, `.dockerignore`, `pyproject.toml`, `uv.lock`, `app.py` и каталог `docs`. Сервис слушает порт `7860`. Страница доступна и по адресу самого сервиса.
-2. Для отдельного сайта на GitHub Pages укажите HTTPS-адрес сервиса в `docs/config.js`, в переменной `defaultBackend`. В GitHub откройте **Settings → Pages** и выберите **Deploy from a branch → main → /docs**. GitHub Pages раздаёт интерфейс, а синтез выполняется на сервере.
+1. Разверните сервер из `Dockerfile` на хостинге с HTTPS. Например, создайте Docker Space на Hugging Face и загрузите туда `Dockerfile`, `.dockerignore`, `pyproject.toml`, `uv.lock`, `app.py`, `index.html`, `config.js`, `voice.js` и `style.css`. Сервис слушает порт `7860`. Страница доступна и по адресу самого сервиса.
+2. Для отдельного сайта на GitHub Pages укажите HTTPS-адрес сервиса в `config.js`, в переменной `defaultBackend`. В GitHub откройте **Settings → Pages** и выберите **Deploy from a branch → main → / (root)**. GitHub Pages раздаёт интерфейс, а синтез выполняется на сервере.
 3. Если публикуете сайт из другого аккаунта или на своём домене, укажите его origin в переменной сервера `VOICE_ALLOWED_ORIGINS`, например `https://your-account.github.io`. По умолчанию разрешён `https://uamd-otyran.github.io`.
 
 Проверка сервера доступна по `GET /api/health`. Поле `model_loaded` становится `true` после загрузки модели. Для сквозной проверки загрузите видео с несколькими секундами русской речи, введите короткую фразу и прослушайте результат. Лимит файла — 50 МБ, текста — 250 символов. Сервер обрабатывает один запрос синтеза одновременно.
