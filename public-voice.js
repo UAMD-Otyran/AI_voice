@@ -1,5 +1,14 @@
-const space = new URL("https://resembleai-chatterbox-multilingual-tts.hf.space");
-const api = new URL("/gradio_api/", space);
+const chatterbox = {
+  space: new URL("https://resembleai-chatterbox-multilingual-tts.hf.space"),
+  route: "generate_tts_audio",
+  inputs: (reference, text) => [text, "ru", reference, 0.5, 0.8, 0, 0.5],
+};
+
+const qwen = {
+  space: new URL("https://wordercom-qwen3-tts.hf.space"),
+  route: "generate_voice_clone",
+  inputs: (reference, text, transcript) => [reference, transcript, text, "Russian", !transcript, "1.7B"],
+};
 const clipRate = 24000;
 
 async function extractReference(file, start) {
@@ -62,22 +71,21 @@ async function request(url, options) {
 }
 
 export async function generatePublicVoice(data, onQueue) {
+  const { space, route, inputs } = data.get("model") === "qwen" ? qwen : chatterbox;
+  const api = new URL("/gradio_api/", space);
   const reference = await extractReference(data.get("media"), Number(data.get("start")));
   const upload = new FormData();
   upload.append("files", reference, "reference.wav");
   const [path] = await (await request(new URL("upload", api), { method: "POST", body: upload })).json();
   if (typeof path !== "string" || !path) throw new Error("Сервис не принял образец голоса.");
 
-  const callUrl = new URL("call/generate_tts_audio", api);
+  const callUrl = new URL(`call/${route}`, api);
+  const referenceFile = { path, orig_name: "reference.wav", meta: { _type: "gradio.FileData" } };
   const response = await request(callUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      data: [
-        data.get("text").trim(), "ru",
-        { path, orig_name: "reference.wav", meta: { _type: "gradio.FileData" } },
-        0.5, 0.8, 0, 0.5,
-      ],
+      data: inputs(referenceFile, data.get("text").trim(), data.get("transcript")?.trim() ?? ""),
     }),
   });
   const { event_id: eventId } = await response.json();

@@ -13,8 +13,8 @@ h1 { margin: 0; font-size: clamp(2rem, 6vw, 3rem); line-height: 1.1; letter-spac
 form { background: #202a38; border: 1px solid #42526a; border-radius: 16px; padding: clamp(16px, 5vw, 32px); margin-top: 24px; }
 h2 { font-size: 1rem; margin: 0 0 6px; }
 label { display: block; font-weight: 650; margin-bottom: 6px; }
-input, textarea, button { font: inherit; }
-input:not([type=checkbox]), textarea {
+input, textarea, select, button { font: inherit; }
+input:not([type=checkbox]), textarea, select {
   width: 100%;
   padding: 10px 12px;
   background: #151b25;
@@ -52,3 +52,6 @@ button:disabled { opacity: .6; cursor: wait; }
 #sample-preview video { max-height: 300px; background: #151b25; border-radius: 8px; }
 #result audio { display: block; margin-bottom: 10px; }
 #result a { color: #8ff0c9; }
+
+#model-settings, #transcript-settings { margin-bottom: 16px; }
+#transcript-settings { margin-top: 16px; }

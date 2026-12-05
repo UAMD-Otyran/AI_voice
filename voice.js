@@ -18,6 +18,17 @@ let previewUrl;
 let audioUrl;
 
 document.querySelector("#public-provider").hidden = !usePublicService;
+document.querySelector("#model-settings").hidden = !usePublicService;
+const model = document.querySelector("#model");
+const transcript = document.querySelector("#transcript-settings");
+const transcriptInput = document.querySelector("#transcript");
+
+function updateTranscript() {
+  transcript.hidden = !usePublicService || model.value !== "qwen";
+  transcriptInput.disabled = transcript.hidden;
+}
+model.addEventListener("change", updateTranscript);
+updateTranscript();
 
 for (const mediaPlayer of [videoPreview, audioPreview]) {
   mediaPlayer.addEventListener("error", () => {
@@ -62,6 +73,7 @@ async function generatePrivateVoice(data) {
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const data = new FormData(form);
+  const modelName = data.get("model") === "qwen" && usePublicService ? "Qwen3-TTS" : "Chatterbox";
   try {
     if (data.get("media").size > 50 * 1024 * 1024) {
       throw new Error("Максимальный размер файла — 50 МБ.");
@@ -78,7 +90,7 @@ form.addEventListener("submit", async (event) => {
 
     const wav = usePublicService
       ? await generatePublicVoice(data, () => {
-        status.textContent = "Запрос в очереди Chatterbox. Оставьте страницу открытой.";
+        status.textContent = `Запрос в очереди ${modelName}. Оставьте страницу открытой.`;
       })
       : await generatePrivateVoice(data);
     audioUrl = URL.createObjectURL(wav);
