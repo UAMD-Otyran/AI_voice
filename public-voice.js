@@ -4,12 +4,21 @@ const chatterbox = {
   inputs: (reference, text) => [text, "ru", reference, 0.5, 0.8, 0, 0.5],
 };
 
-const qwen = {
-  space: new URL("https://wordercom-qwen3-tts.hf.space"),
-  route: "generate_voice_clone",
-  inputs: (reference, text, transcript) => [reference, transcript, text, "Russian", !transcript, "1.7B"],
-};
+function qwenProvider(origin, size) {
+  return {
+    space: new URL(origin),
+    route: "generate_voice_clone",
+    inputs: (reference, text, transcript) => [reference, transcript, text, "Russian", !transcript, size],
+  };
+}
+
+const providers = new Map([
+  ["chatterbox", chatterbox],
+  ["qwen-fast", qwenProvider("https://qwen-qwen3-tts.hf.space", "0.6B")],
+  ["qwen", qwenProvider("https://wordercom-qwen3-tts.hf.space", "1.7B")],
+]);
 const clipRate = 24000;
+let cachedReference;
 
 async function extractReference(file, start) {
   const decoder = new AudioContext();
@@ -34,6 +43,15 @@ async function extractReference(file, start) {
   source.start(0, start);
   const excerpt = await offline.startRendering();
   return encodeWav(excerpt.getChannelData(0));
+}
+
+async function referenceFor(file, start) {
+  if (cachedReference?.file === file && cachedReference.start === start) {
+    return cachedReference.wav;
+  }
+  const wav = await extractReference(file, start);
+  cachedReference = { file, start, wav };
+  return wav;
 }
 
 function encodeWav(samples) {
@@ -70,10 +88,10 @@ async function request(url, options) {
   return response;
 }
 
-export async function generatePublicVoice(data, onQueue) {
-  const { space, route, inputs } = data.get("model") === "qwen" ? qwen : chatterbox;
+export async function generatePublicVoice(file, data, onQueue) {
+  const { space, route, inputs } = providers.get(data.get("model")) ?? chatterbox;
   const api = new URL("/gradio_api/", space);
-  const reference = await extractReference(data.get("media"), Number(data.get("start")));
+  const reference = await referenceFor(file, Number(data.get("start")));
   const upload = new FormData();
   upload.append("files", reference, "reference.wav");
   const [path] = await (await request(new URL("upload", api), { method: "POST", body: upload })).json();

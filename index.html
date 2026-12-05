@@ -30,6 +30,7 @@
         <label for="model">Модель озвучки</label>
         <select id="model" name="model">
           <option value="chatterbox">Chatterbox</option>
+          <option value="qwen-fast">Qwen3-TTS 0.6B (быстрый)</option>
           <option value="qwen">Qwen3-TTS 1.7B</option>
         </select>
         <div id="transcript-settings" hidden>
@@ -47,7 +48,7 @@
       </label>
 
       <button type="submit">Озвучить этим голосом</button>
-      <p class="hint" id="public-provider" hidden>Для озвучки фрагмент записи и текст отправляются в публичный сервис Resemble AI (Chatterbox) или Wordercom (Qwen) на Hugging Face. У бесплатного сервиса бывают очереди и лимиты.</p>
+      <p class="hint" id="public-provider" hidden>Для озвучки фрагмент записи и текст отправляются в выбранный сервис на Hugging Face. У бесплатных сервисов бывают очереди и лимиты.</p>
 
       <p id="status" role="status" aria-live="polite"></p>
       <section id="result" hidden aria-labelledby="result-title">

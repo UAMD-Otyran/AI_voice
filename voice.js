@@ -17,18 +17,27 @@ const usePublicService = onGitHubPages && !defaultBackend;
 let previewUrl;
 let audioUrl;
 
-document.querySelector("#public-provider").hidden = !usePublicService;
 document.querySelector("#model-settings").hidden = !usePublicService;
 const model = document.querySelector("#model");
 const transcript = document.querySelector("#transcript-settings");
 const transcriptInput = document.querySelector("#transcript");
+const providerNotice = document.querySelector("#public-provider");
+providerNotice.hidden = !usePublicService;
+const serviceNames = {
+  chatterbox: "Resemble AI",
+  "qwen-fast": "Qwen",
+  qwen: "Wordercom",
+};
 
-function updateTranscript() {
-  transcript.hidden = !usePublicService || model.value !== "qwen";
+function updateModelSettings() {
+  transcript.hidden = !usePublicService || model.value === "chatterbox";
   transcriptInput.disabled = transcript.hidden;
+  if (usePublicService) {
+    providerNotice.textContent = `Для озвучки фрагмент записи и текст отправляются в сервис ${serviceNames[model.value]} на Hugging Face. У бесплатного сервиса бывают очереди и лимиты.`;
+  }
 }
-model.addEventListener("change", updateTranscript);
-updateTranscript();
+model.addEventListener("change", updateModelSettings);
+updateModelSettings();
 
 for (const mediaPlayer of [videoPreview, audioPreview]) {
   mediaPlayer.addEventListener("error", () => {
@@ -73,9 +82,11 @@ async function generatePrivateVoice(data) {
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const data = new FormData(form);
-  const modelName = data.get("model") === "qwen" && usePublicService ? "Qwen3-TTS" : "Chatterbox";
+  const file = mediaInput.files[0];
+  const modelName = usePublicService ? model.selectedOptions[0].textContent : "Chatterbox";
   try {
-    if (data.get("media").size > 50 * 1024 * 1024) {
+    if (!file?.size) throw new Error("Выберите аудио или видео.");
+    if (file.size > 50 * 1024 * 1024) {
       throw new Error("Максимальный размер файла — 50 МБ.");
     }
     if (!data.get("text").trim()) throw new Error("Введите текст для озвучки.");
@@ -89,7 +100,7 @@ form.addEventListener("submit", async (event) => {
     status.textContent = "Обрабатываем запись и синтезируем речь. Первый запуск может занять несколько минут.";
 
     const wav = usePublicService
-      ? await generatePublicVoice(data, () => {
+      ? await generatePublicVoice(file, data, () => {
         status.textContent = `Запрос в очереди ${modelName}. Оставьте страницу открытой.`;
       })
       : await generatePrivateVoice(data);
