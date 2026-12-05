@@ -9,7 +9,7 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev
 COPY app.py ./
 COPY docs ./docs
-RUN useradd --create-home --uid 1000 voice
-USER voice
+RUN useradd --create-home --uid 1000 ai-voice
+USER ai-voice
 EXPOSE 7860
 CMD ["/app/.venv/bin/uvicorn", "app:app", "--host", "0.0.0.0", "--port", "7860"]
