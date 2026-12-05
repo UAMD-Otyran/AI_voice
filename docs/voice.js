@@ -9,10 +9,48 @@ const submit = form.querySelector("button");
 const player = result.querySelector("audio");
 const download = result.querySelector("a");
 const onGitHubPages = location.hostname.endsWith(".github.io");
+const mediaInput = document.querySelector("#media");
+const preview = document.querySelector("#sample-preview");
+const previewStatus = document.querySelector("#preview-status");
+const videoPreview = preview.querySelector("video");
+const audioPreview = preview.querySelector("audio");
+const connectionStatus = document.querySelector("#connection-status");
+let previewUrl;
 let audioUrl;
 
 backend.value = onGitHubPages ? defaultBackend : "";
-connection.open = onGitHubPages && !defaultBackend;
+function updateConnectionStatus() {
+  connectionStatus.hidden = !onGitHubPages || !!backend.value.trim();
+}
+updateConnectionStatus();
+backend.addEventListener("input", updateConnectionStatus);
+
+for (const mediaPlayer of [videoPreview, audioPreview]) {
+  mediaPlayer.addEventListener("error", () => {
+    if (mediaPlayer.hidden) return;
+    previewStatus.textContent = "Браузер не смог открыть запись для прослушивания. Попробуйте MP4 или WAV.";
+  });
+}
+
+mediaInput.addEventListener("change", () => {
+  for (const mediaPlayer of [videoPreview, audioPreview]) {
+    mediaPlayer.hidden = true;
+    mediaPlayer.removeAttribute("src");
+    mediaPlayer.load();
+  }
+  if (previewUrl) URL.revokeObjectURL(previewUrl);
+  previewUrl = undefined;
+  previewStatus.textContent = "";
+
+  const file = mediaInput.files[0];
+  preview.hidden = !file;
+  if (!file) return;
+  const isVideo = file.type.startsWith("video/") || /\.(mp4|mov|mkv|webm|avi|m4v)$/i.test(file.name);
+  const mediaPlayer = isVideo ? videoPreview : audioPreview;
+  previewUrl = URL.createObjectURL(file);
+  mediaPlayer.src = previewUrl;
+  mediaPlayer.hidden = false;
+});
 
 function endpoint() {
   if (!backend.value.trim() && !onGitHubPages) {
@@ -40,6 +78,8 @@ form.addEventListener("submit", async (event) => {
     }
     if (!data.get("text").trim()) throw new Error("Введите текст для озвучки.");
     submit.disabled = true;
+    videoPreview.pause();
+    audioPreview.pause();
     result.hidden = true;
     player.removeAttribute("src");
     player.load();

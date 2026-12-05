@@ -10,8 +10,8 @@
 body { margin: 0; }
 main { max-width: 680px; margin: 0 auto; padding: 48px 20px; }
 h1 { margin: 0; font-size: clamp(2rem, 6vw, 3rem); line-height: 1.1; letter-spacing: -.04em; }
-.intro { color: #bdd0db; margin: 16px 0 28px; }
-form { background: #202a38; border: 1px solid #42526a; border-radius: 16px; padding: clamp(16px, 5vw, 32px); }
+form { background: #202a38; border: 1px solid #42526a; border-radius: 16px; padding: clamp(16px, 5vw, 32px); margin-top: 24px; }
+h2 { font-size: 1rem; margin: 0 0 6px; }
 label { display: block; font-weight: 650; margin-bottom: 6px; }
 input, textarea, button { font: inherit; }
 input:not([type=checkbox]), textarea {
@@ -35,6 +35,7 @@ textarea { resize: vertical; }
 .hint { color: #bdd0db; font-size: .88rem; margin: 6px 0 16px; }
 .checkbox { display: flex; align-items: baseline; gap: 8px; margin: 14px 0; font-weight: 400; }
 summary { cursor: pointer; color: #bdd0db; margin-bottom: 12px; }
+#connection { margin-top: 12px; }
 button {
   background: #8ff0c9;
   color: #102721;
@@ -48,5 +49,8 @@ button {
 button:disabled { opacity: .6; cursor: wait; }
 :focus-visible { outline: 2px solid #8ff0c9; outline-offset: 3px; }
 #status:empty { display: none; }
-#result audio { width: 100%; display: block; margin-bottom: 10px; }
+#sample-preview { margin-bottom: 16px; }
+#sample-preview video, audio { width: 100%; }
+#sample-preview video { max-height: 300px; background: #151b25; border-radius: 8px; }
+#result audio { display: block; margin-bottom: 10px; }
 #result a { color: #8ff0c9; }
