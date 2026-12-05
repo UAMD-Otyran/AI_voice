@@ -80,24 +80,38 @@ function encodeWav(samples) {
 async function request(url, options) {
   const response = await fetch(url, { ...options, signal: AbortSignal.timeout(180_000) });
   if (response.status === 429) {
-    throw new Error("Лимит бесплатного сервиса исчерпан. Попробуйте позже.");
+    throw new PublicVoiceServiceError("Лимит бесплатного сервиса исчерпан. Попробуйте позже.");
   }
   if (!response.ok) {
-    throw new Error(`Бесплатный сервис временно недоступен (HTTP ${response.status}).`);
+    throw new PublicVoiceServiceError(`Бесплатный сервис временно недоступен (HTTP ${response.status}).`);
   }
   return response;
 }
 
+export class PublicVoiceServiceError extends Error {}
+
 export async function generatePublicVoice(file, data, onQueue) {
+  const reference = await referenceFor(file, Number(data.get("start")));
+  try {
+    return await synthesizePublicVoice(reference, data, onQueue);
+  } catch (error) {
+    if (error instanceof PublicVoiceServiceError) throw error;
+    if (error.name === "TimeoutError") {
+      throw new PublicVoiceServiceError("Сервис не ответил вовремя.");
+    }
+    throw new PublicVoiceServiceError("Не удалось получить ответ от сервиса синтеза.");
+  }
+}
+
+async function synthesizePublicVoice(reference, data, onQueue) {
   const model = data.get("model");
   const transcript = data.get("transcript")?.trim() ?? "";
   const { space, route, inputs } = providers.get(model) ?? chatterbox;
   const api = new URL("/gradio_api/", space);
-  const reference = await referenceFor(file, Number(data.get("start")));
   const upload = new FormData();
   upload.append("files", reference, "reference.wav");
   const [path] = await (await request(new URL("upload", api), { method: "POST", body: upload })).json();
-  if (typeof path !== "string" || !path) throw new Error("Сервис не принял образец голоса.");
+  if (typeof path !== "string" || !path) throw new PublicVoiceServiceError("Сервис не принял образец голоса.");
 
   const callUrl = new URL(`call/${route}`, api);
   const referenceFile = { path, orig_name: "reference.wav", meta: { _type: "gradio.FileData" } };
@@ -110,26 +124,26 @@ export async function generatePublicVoice(file, data, onQueue) {
   });
   const { event_id: eventId } = await response.json();
   if (typeof eventId !== "string" || !/^[a-z0-9_-]+$/i.test(eventId)) {
-    throw new Error("Сервис не поставил запрос в очередь.");
+    throw new PublicVoiceServiceError("Сервис не поставил запрос в очередь.");
   }
   onQueue();
   const events = await (await request(`${callUrl}/${eventId}`)).text();
-  const completed = events.match(/^event: complete\r?\ndata: (.+)$/m);
+  const completed = events.match(/^event: ?complete\r?\ndata: ?(.+)$/m);
   if (!completed) {
     if (model === "qwen-fast" && !transcript) {
-      throw new Error("Qwen не завершил озвучку. Укажите точные слова из образца и попробуйте снова.");
+      throw new PublicVoiceServiceError("Qwen не вернул аудио. Можно указать точные слова из образца и попробовать снова.");
     }
-    throw new Error("Бесплатный сервис не завершил озвучку. Попробуйте позже.");
+    throw new PublicVoiceServiceError(model?.startsWith("qwen") ? "Сервис Qwen не вернул аудио." : "Сервис Chatterbox не вернул аудио.");
   }
 
-  const [audio] = JSON.parse(completed[1]);
-  if (!audio?.url) throw new Error("Сервис вернул ответ без аудио.");
+  const audio = JSON.parse(completed[1])?.[0];
+  if (!audio?.url) throw new PublicVoiceServiceError("Сервис завершил запрос без аудио.");
   const output = new URL(audio.url, space);
-  if (output.origin !== space.origin) throw new Error("Сервис вернул неизвестный адрес аудио.");
+  if (output.origin !== space.origin) throw new PublicVoiceServiceError("Сервис вернул неизвестный адрес аудио.");
   const wav = await (await request(output)).blob();
   const header = new DataView(await wav.slice(0, 12).arrayBuffer());
   if (header.byteLength < 12 || header.getUint32(0) !== 0x52494646 || header.getUint32(8) !== 0x57415645) {
-    throw new Error("Сервис вернул результат в неизвестном формате.");
+    throw new PublicVoiceServiceError("Сервис вернул результат в неизвестном формате.");
   }
   return new Blob([wav], { type: "audio/wav" });
 }

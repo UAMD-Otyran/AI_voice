@@ -1,10 +1,11 @@
 import { defaultBackend } from "./config.js";
-import { generatePublicVoice } from "./public-voice.js";
+import { generatePublicVoice, PublicVoiceServiceError } from "./public-voice.js";
 
 const form = document.querySelector("#voice-form");
 const status = document.querySelector("#status");
 const result = document.querySelector("#result");
-const submit = form.querySelector("button");
+const submit = form.querySelector("button[type=submit]");
+const retryChatterbox = document.querySelector("#retry-chatterbox");
 const player = result.querySelector("audio");
 const download = result.querySelector("a");
 const onGitHubPages = location.hostname.endsWith(".github.io");
@@ -30,6 +31,7 @@ const serviceNames = {
 };
 
 function updateModelSettings() {
+  retryChatterbox.hidden = true;
   transcript.hidden = !usePublicService || model.value === "chatterbox";
   transcriptInput.disabled = transcript.hidden;
   if (usePublicService) {
@@ -38,6 +40,12 @@ function updateModelSettings() {
 }
 model.addEventListener("change", updateModelSettings);
 updateModelSettings();
+
+retryChatterbox.addEventListener("click", () => {
+  model.value = "chatterbox";
+  updateModelSettings();
+  form.requestSubmit(submit);
+});
 
 for (const mediaPlayer of [videoPreview, audioPreview]) {
   mediaPlayer.addEventListener("error", () => {
@@ -81,6 +89,8 @@ async function generatePrivateVoice(data) {
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (submit.disabled) return;
+  retryChatterbox.hidden = true;
   const data = new FormData(form);
   const file = mediaInput.files[0];
   const modelName = usePublicService ? model.selectedOptions[0].textContent : "Chatterbox";
@@ -110,6 +120,10 @@ form.addEventListener("submit", async (event) => {
     result.hidden = false;
     status.textContent = "Озвучка готова.";
   } catch (error) {
+    retryChatterbox.hidden = !(
+      usePublicService && data.get("model")?.startsWith("qwen") &&
+      model.value !== "chatterbox" && error instanceof PublicVoiceServiceError
+    );
     if (error.name === "TimeoutError") {
       status.textContent = "Сервис не ответил вовремя. Попробуйте позже.";
     } else {
