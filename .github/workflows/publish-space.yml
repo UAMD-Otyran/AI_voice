@@ -45,7 +45,7 @@ jobs:
               directory = Path(tmp)
               for name in (
                   ".dockerignore", "Dockerfile", "app.py", "config.js", "index.html",
-                  "pyproject.toml", "style.css", "uv.lock", "voice.js",
+                  "public-voice.js", "pyproject.toml", "style.css", "uv.lock", "voice.js",
               ):
                   shutil.copyfile(name, directory / name)
               (directory / "README.md").write_text(

@@ -1,2 +1,2 @@
-// Set this to your public inference server before publishing to GitHub Pages.
+// Optional: set a private inference server for GitHub Pages.
 export const defaultBackend = "";

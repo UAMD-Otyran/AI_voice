@@ -1,0 +1,102 @@
+const space = new URL("https://resembleai-chatterbox-multilingual-tts.hf.space");
+const api = new URL("/gradio_api/", space);
+const clipRate = 24000;
+
+async function extractReference(file, start) {
+  const decoder = new AudioContext();
+  let recording;
+  try {
+    recording = await decoder.decodeAudioData(await file.arrayBuffer());
+  } catch {
+    throw new Error("Браузер не смог извлечь звук. Попробуйте WAV, MP3 или MP4 со звуковой дорожкой.");
+  } finally {
+    await decoder.close();
+  }
+
+  const seconds = Math.min(12, recording.duration - start);
+  if (seconds < 3) {
+    throw new Error("После указанного момента должно остаться хотя бы 3 секунды записи.");
+  }
+
+  const offline = new OfflineAudioContext(1, Math.floor(seconds * clipRate), clipRate);
+  const source = offline.createBufferSource();
+  source.buffer = recording;
+  source.connect(offline.destination);
+  source.start(0, start);
+  const excerpt = await offline.startRendering();
+  return encodeWav(excerpt.getChannelData(0));
+}
+
+function encodeWav(samples) {
+  const buffer = new ArrayBuffer(44 + samples.length * 2);
+  const view = new DataView(buffer);
+  view.setUint32(0, 0x52494646); // RIFF
+  view.setUint32(4, buffer.byteLength - 8, true);
+  view.setUint32(8, 0x57415645); // WAVE
+  view.setUint32(12, 0x666d7420); // fmt
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, clipRate, true);
+  view.setUint32(28, clipRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  view.setUint32(36, 0x64617461); // data
+  view.setUint32(40, samples.length * 2, true);
+  for (let i = 0; i < samples.length; i++) {
+    const sample = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(44 + i * 2, sample * (sample < 0 ? 32768 : 32767), true);
+  }
+  return new Blob([buffer], { type: "audio/wav" });
+}
+
+async function request(url, options) {
+  const response = await fetch(url, { ...options, signal: AbortSignal.timeout(180_000) });
+  if (response.status === 429) {
+    throw new Error("Лимит бесплатного сервиса исчерпан. Попробуйте позже.");
+  }
+  if (!response.ok) {
+    throw new Error(`Бесплатный сервис временно недоступен (HTTP ${response.status}).`);
+  }
+  return response;
+}
+
+export async function generatePublicVoice(data, onQueue) {
+  const reference = await extractReference(data.get("media"), Number(data.get("start")));
+  const upload = new FormData();
+  upload.append("files", reference, "reference.wav");
+  const [path] = await (await request(new URL("upload", api), { method: "POST", body: upload })).json();
+  if (typeof path !== "string" || !path) throw new Error("Сервис не принял образец голоса.");
+
+  const callUrl = new URL("call/generate_tts_audio", api);
+  const response = await request(callUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      data: [
+        data.get("text").trim(), "ru",
+        { path, orig_name: "reference.wav", meta: { _type: "gradio.FileData" } },
+        0.5, 0.8, 0, 0.5,
+      ],
+    }),
+  });
+  const { event_id: eventId } = await response.json();
+  if (typeof eventId !== "string" || !/^[a-z0-9_-]+$/i.test(eventId)) {
+    throw new Error("Сервис не поставил запрос в очередь.");
+  }
+  onQueue();
+  const events = await (await request(`${callUrl}/${eventId}`)).text();
+  const completed = events.match(/^event: complete\r?\ndata: (.+)$/m);
+  if (!completed) throw new Error("Бесплатный сервис не завершил озвучку. Попробуйте позже.");
+
+  const [audio] = JSON.parse(completed[1]);
+  if (!audio?.url) throw new Error("Сервис вернул ответ без аудио.");
+  const output = new URL(audio.url, space);
+  if (output.origin !== space.origin) throw new Error("Сервис вернул неизвестный адрес аудио.");
+  const wav = await (await request(output)).blob();
+  const header = new DataView(await wav.slice(0, 12).arrayBuffer());
+  if (header.byteLength < 12 || header.getUint32(0) !== 0x52494646 || header.getUint32(8) !== 0x57415645) {
+    throw new Error("Сервис вернул результат в неизвестном формате.");
+  }
+  return new Blob([wav], { type: "audio/wav" });
+}

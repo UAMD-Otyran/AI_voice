@@ -34,8 +34,6 @@ input[type=file]::file-selector-button {
 textarea { resize: vertical; }
 .hint { color: #bdd0db; font-size: .88rem; margin: 6px 0 16px; }
 .checkbox { display: flex; align-items: baseline; gap: 8px; margin: 14px 0; font-weight: 400; }
-summary { cursor: pointer; color: #bdd0db; margin-bottom: 12px; }
-#connection { margin-top: 12px; }
 button {
   background: #8ff0c9;
   color: #102721;

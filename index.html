@@ -24,7 +24,7 @@
 
       <label for="start">Начало фрагмента, секунды</label>
       <input id="start" name="start" type="number" min="0" step="0.1" value="0" required aria-describedby="start-help">
-      <p class="hint" id="start-help">Из этой точки сервис возьмёт до 12 секунд записи.</p>
+      <p class="hint" id="start-help">Для озвучки используется до 12 секунд записи с этого момента.</p>
 
       <label for="text">Текст для озвучки</label>
       <textarea id="text" name="text" maxlength="250" rows="4" placeholder="Введите фразу на русском языке" required></textarea>
@@ -34,13 +34,7 @@
       </label>
 
       <button type="submit">Озвучить этим голосом</button>
-      <p class="hint" id="connection-status" hidden>Для новой озвучки нужен подключённый сервер синтеза.</p>
-      <details id="connection">
-        <summary>Адрес сервиса синтеза</summary>
-        <label for="backend">HTTPS-адрес</label>
-        <input id="backend" type="url" placeholder="https://имя-сервиса.hf.space">
-        <p class="hint">Запись отправляется на сервер только при создании озвучки.</p>
-      </details>
+      <p class="hint" id="public-provider" hidden>Для озвучки фрагмент записи и текст отправляются в публичный сервис Chatterbox на Hugging Face. У бесплатного сервиса бывают очереди и лимиты.</p>
 
       <p id="status" role="status" aria-live="polite"></p>
       <section id="result" hidden aria-labelledby="result-title">

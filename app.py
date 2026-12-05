@@ -127,6 +127,6 @@ def site_index():
 
 @app.get("/{asset}", include_in_schema=False)
 def site_asset(asset: str):
-    if asset not in {"config.js", "voice.js", "style.css"}:
+    if asset not in {"config.js", "voice.js", "public-voice.js", "style.css"}:
         raise HTTPException(404)
     return FileResponse(Path(__file__).with_name(asset))
