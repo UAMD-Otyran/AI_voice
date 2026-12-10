@@ -1,140 +1,173 @@
 <!doctype html>
-<html lang="uk">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#151b25">
-<title>AI Voice · Локальна озвучка</title>
-<link rel="stylesheet" href="./style.css">
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101014"><title>LiveHub — прямі трансляції</title>
 <style>
-[hidden]{display:none!important} .secondary{background:#33465c;color:#eef3f8} .actions{display:flex;flex-wrap:wrap;gap:8px} progress{width:100%;accent-color:#8ff0c9} #status{white-space:pre-wrap;overflow-wrap:anywhere} #model,#start{margin-bottom:12px} .hint{overflow-wrap:anywhere}
-</style>
-</head>
-<body>
-<main>
-<h1>AI Voice</h1>
-<p class="hint">Клонування голосу прямо в цій вкладці. Обчислення використовують оперативну пам'ять і WebGPU твого пристрою. Запис і текст не надсилаються іншим ПК або хмарному сервісу озвучки. Для першого завантаження ваг потрібен інтернет.</p>
-<form id="voice-form">
-<label for="media">Аудіо або відео зі зразком голосу</label>
-<input id="media" type="file" accept="audio/*,video/*,.mkv" required>
-<p class="hint">До 25 МіБ. Обери запис із чистою мовою.</p>
-<section id="sample-preview" hidden>
-<audio id="sample-audio" controls preload="metadata" hidden></audio>
-<video id="sample-video" controls playsinline preload="metadata" hidden></video>
-</section>
-<label for="start">Початок зразка, секунди</label>
-<input id="start" type="number" min="0" step="0.1" value="0" required>
-<p class="hint">Використовується до 12 секунд з обраного моменту.</p>
-<label for="model">Модель Qwen3-TTS</label>
-<select id="model"><option value="small">0.6B · менше навантаження</option><option value="large">1.7B · більша модель</option></select>
-<label for="language">Мова</label>
-<select id="language"><option value="russian">Російська</option><option value="english">Англійська</option><option value="auto">Автовизначення</option></select>
-<p class="hint">Українська не є окремою підтримуваною мовою цієї моделі.</p>
-<label for="text">Текст для озвучки</label>
-<textarea id="text" rows="4" maxlength="400" required></textarea>
-<div class="actions">
-<button id="make" type="submit">Озвучити</button>
-<button id="cancel" type="button" class="secondary" disabled>Скасувати</button>
-<button id="release" type="button" class="secondary" disabled>Звільнити пам'ять</button>
-</div>
-<p id="status" role="status" aria-live="polite">Готово до запуску.</p>
-<progress id="progress" hidden></progress>
-<section id="result" hidden><h2>Нова озвучка</h2><audio id="output" controls></audio><a id="download" download="ai-voice.wav">Завантажити WAV</a></section>
-</form>
-</main>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#101014;color:#efeff1}*{box-sizing:border-box}body{margin:0}header{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 24px;background:#19191f;border-bottom:1px solid #303037}.brand{font-size:22px;font-weight:850;letter-spacing:-1px;color:#b99aff}.layout{display:grid;grid-template-columns:270px minmax(0,1fr);min-height:calc(100vh - 66px)}aside{background:#18181d;padding:20px 14px;border-right:1px solid #2d2d35}main{padding:24px;max-width:1500px;width:100%;margin:auto}h1,h2,p{margin:0 0 12px}h1{font-size:25px}h2{font-size:17px}.muted{color:#a6a6b2;font-size:13px;line-height:1.55}button,input,select{font:inherit}button{border:0;border-radius:7px;padding:10px 15px;background:#9147ff;color:white;font-weight:700;cursor:pointer}button:hover{filter:brightness(1.12)}button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#303038;color:#efeff1}.danger{background:#a82842}input,select{background:#101014;border:1px solid #44444e;border-radius:7px;padding:10px;color:inherit;width:100%;min-width:0}input[type=checkbox]{width:auto;accent-color:#9147ff}label{display:block;font-size:13px;font-weight:600;margin:10px 0 5px}.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.panel{background:#19191f;border:1px solid #33333c;border-radius:12px;padding:18px;margin-top:18px}.player{background:#08080a;border-radius:10px;aspect-ratio:16/9;position:relative;overflow:hidden;display:grid;place-items:center}.player video{width:100%;height:100%;object-fit:contain}.placeholder{text-align:center;color:#a6a6b2;padding:16px}.placeholder strong{display:block;font-size:26px;color:#efeff1;margin-bottom:8px}.live{font-size:12px;font-weight:800;background:#eb3152;color:white;padding:4px 7px;border-radius:4px}.row{display:flex;gap:8px;align-items:center;justify-content:space-between}.channel{display:block;width:100%;background:transparent;text-align:left;padding:10px 8px;margin:4px 0;border-radius:8px;font-weight:500}.channel:hover{background:#292930}.channel strong,.channel small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.channel small{color:#adadb8;margin-top:3px}.dot{display:inline-block;width:8px;height:8px;background:#ec3856;border-radius:50%;margin-right:7px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.notice{min-height:20px;color:#b99aff;font-size:14px;margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere}[hidden]{display:none!important}@media(max-width:760px){header{padding:12px}main{padding:14px}.layout{display:flex;flex-direction:column}aside{border-right:0;border-bottom:1px solid #303037}.grid{grid-template-columns:1fr}.channel{margin:0}.player{min-height:170px}}
+</style><script src="./gpu-pool/peerjs.min.js"></script></head>
+<body><header><div class="brand">◈ LiveHub</div><div class="actions"><button id="refresh" class="secondary">Оновити ефіри</button><button id="studioToggle">Почати ефір</button></div></header>
+<div class="layout"><aside><div class="row"><h2>Активні ефіри</h2><span id="count" class="muted">0</span></div><div id="channels"></div><p id="directoryStatus" class="muted">Підключення…</p></aside>
+<main><div class="player"><video id="video" autoplay playsinline controls hidden></video><div id="placeholder" class="placeholder"><strong>Твій наступний ефір тут</strong>Обери трансляцію або почни власну.</div></div>
+<div class="panel"><div class="row"><h1 id="title">Прямі трансляції</h1><span id="liveBadge" class="live" hidden>LIVE</span></div><p id="subtitle" class="muted">Відео та звук передаються безпосередньо між пристроями.</p><div class="actions"><button id="unmute" hidden>Увімкнути звук</button><button id="leave" class="secondary" hidden>Вийти з ефіру</button><button id="share" class="secondary" hidden>Копіювати посилання</button></div><p id="status" class="notice" role="status" aria-live="polite"></p></div>
+<section class="panel" id="studio" hidden><h2>Студія трансляцій</h2><div class="grid"><div><label for="nick">Ім’я каналу</label><input id="nick" maxlength="32" placeholder="Твій нік"></div><div><label for="name">Назва ефіру</label><input id="name" maxlength="80" placeholder="Наприклад, Minecraft"></div></div>
+<label for="quality">Якість</label><select id="quality"><option value="720">720p / 30 FPS</option><option value="1080">1080p / 30 FPS</option><option value="480">480p / 30 FPS</option></select>
+<label><input id="systemAudio" type="checkbox" checked> Звук екрана або вкладки (якщо браузер підтримує)</label><label><input id="mic" type="checkbox"> Додати мікрофон</label>
+<p class="muted">Екран і звук захоплюються тільки після твого дозволу. Ефір публічний, до 4 одночасних глядачів; кожен отримує окремий потік з твого пристрою. Переглянь, що саме ти поширюєш.</p>
+<div class="actions"><button id="start">Вийти в ефір</button><button id="stop" class="danger" disabled>Завершити ефір</button></div></section>
+<p class="muted" style="margin-top:18px">Без сервера відео: WebRTC + PeerJS. Сигналізація використовує зовнішню службу. Деякі мережі можуть блокувати прямі з’єднання. Не закривай вкладку під час ефіру.</p>
+</main></div>
 <script type="module">
 const $=id=>document.getElementById(id);
-const ui=Object.fromEntries("media start model language text make cancel release status progress result output download".split(" ").map(k=>[k,$(k)]));
-const refs={small:"hf:Qwen/Qwen3-TTS-12Hz-0.6B-Base@5d83992436eae1d760afd27aff78a71d676296fc",large:"hf:Qwen/Qwen3-TTS-12Hz-1.7B-Base@fd4b254389122332181a7c3db7f27e918eec64e3"};
-let Vox=null, model=null, loadedVariant=null, run=null, sampleUrl=null, outputUrl=null;
-const status=s=>ui.status.textContent=s;
-function sync(){
-  const busy=!!run;
-  ui.make.disabled=busy;
-  ui.cancel.disabled=!busy||run?.signal.aborted;
-  ui.release.disabled=busy||!model;
-  for(const el of [ui.media,ui.start,ui.model,ui.language,ui.text])el.disabled=busy;
+const Peer=globalThis.peerjs?.Peer;
+const slots=Array.from({length:12},(_,i)=>"av-uamd-livehub-v1-"+(i+1));
+const config={secure:true,debug:0,config:{iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun.cloudflare.com:3478"}]}};
+const MAX=4;
+let hub=null,host=null,view=null,scanning=false,starting=false,ending=false,catalog=new Map();
+const msg=s=>$("status").textContent=s;
+const clean=(s,n)=>typeof s==="string"?s.trim().slice(0,n):"";
+function openPeer(id){
+ return new Promise((resolve,reject)=>{
+  let p;try{p=id?new Peer(id,config):new Peer(config)}catch(e){reject(e);return;}
+  let done=false;
+  const finish=(err)=>{if(done)return;done=true;clearTimeout(t);p.off("open",opened);p.off("error",failed);if(err){p.destroy();reject(err);}else resolve(p);};
+  const opened=()=>finish();const failed=e=>finish(e);const t=setTimeout(()=>finish(Error("Сигналізація не відповідає.")),8000);
+  p.on("open",opened);p.on("error",failed);
+ });
 }
-function release(){
-  const previous=model;model=null;loadedVariant=null;
-  try{previous?.dispose();}catch{}
+function display(stream,muted,title,subtitle){
+ const video=$("video");video.srcObject=stream;video.muted=muted;video.hidden=!stream;$("placeholder").hidden=!!stream;
+ if(stream)video.play().catch(()=>{});
+ $("title").textContent=title;$("subtitle").textContent=subtitle;$("liveBadge").hidden=!stream;
+ $("unmute").hidden=!stream||!!host;
 }
-function clearOutput(){
-  ui.output.pause();ui.output.removeAttribute("src");ui.output.load();ui.download.removeAttribute("href");ui.result.hidden=true;
-  if(outputUrl)URL.revokeObjectURL(outputUrl);outputUrl=null;
+function render(){
+ const list=$("channels");list.replaceChildren();
+ $("count").textContent=String(catalog.size);
+ for(const [id,d] of catalog){
+  const b=document.createElement("button");b.className="channel";
+  const title=document.createElement("strong"),dot=document.createElement("span");dot.className="dot";title.append(dot,document.createTextNode(d.title));
+  const desc=document.createElement("small");desc.textContent=d.nick+" · "+d.viewers+"/"+MAX+" глядачів";
+  b.append(title,desc);b.onclick=()=>watch(id);list.append(b);
+ }
 }
-ui.media.addEventListener("change",()=>{
-  const a=$("sample-audio"),v=$("sample-video"),f=ui.media.files[0];
-  for(const el of [a,v]){el.pause();el.removeAttribute("src");el.load();el.hidden=true;}
-  if(sampleUrl)URL.revokeObjectURL(sampleUrl);sampleUrl=null;
-  $("sample-preview").hidden=!f;
-  if(f){sampleUrl=URL.createObjectURL(f);const el=f.type.startsWith("video/")||/\.(mp4|webm|mkv|mov)$/i.test(f.name)?v:a;el.src=sampleUrl;el.hidden=false;}
-});
-ui.model.onchange=()=>{release();sync();status("Модель буде завантажена під час наступної озвучки.");};
-ui.cancel.onclick=()=>{run?.abort();status("Скасовую операцію…");sync();};
-ui.release.onclick=()=>{release();sync();status("Модель вивантажено. Ваги в кеші браузера можуть залишатися для наступного запуску.");};
-async function sampleWav(file,start,signal){
-  if(file.size>25*1024*1024)throw Error("Розмір зразка перевищує 25 МіБ.");
-  const ac=new AudioContext();let input;
-  try{input=await ac.decodeAudioData(await file.arrayBuffer());}finally{await ac.close();}
-  signal.throwIfAborted();
-  const rate=24000,len=Math.floor(Math.min(12,input.duration-start)*rate);
-  if(!Number.isFinite(len)||len<rate)throw Error("Від обраного початку потрібна хоча б 1 секунда звуку.");
-  const ctx=new OfflineAudioContext(1,len,rate),src=ctx.createBufferSource();
-  src.buffer=input;src.connect(ctx.destination);src.start(0,start);
-  const audio=await ctx.startRendering();signal.throwIfAborted();
-  return Vox.wav(audio.getChannelData(0),rate);
+function probe(id){
+ return new Promise(resolve=>{
+  if(!hub||hub.destroyed){resolve(null);return;}
+  let c,done=false;const finish=d=>{if(done)return;done=true;clearTimeout(t);try{c?.close()}catch{}resolve(d);};
+  const t=setTimeout(()=>finish(null),2100);
+  try{c=hub.connect(id,{label:"livehub-directory",reliable:true});}catch{finish(null);return;}
+  c.on("open",()=>c.send({type:"info"}));
+  c.on("data",d=>{if(d?.type==="info"&&typeof d.title==="string"&&typeof d.nick==="string")finish({title:clean(d.title,80),nick:clean(d.nick,32),viewers:Math.max(0,Math.min(MAX,Number(d.viewers)||0))});else finish(null)});
+  c.on("error",()=>finish(null));c.on("close",()=>finish(null));
+ });
 }
-async function load(variant,signal){
-  if(model&&loadedVariant===variant)return model;
-  release();
-  status("Перевіряю WebGPU…");
-  const a=await navigator.gpu?.requestAdapter({powerPreference:"high-performance"}),i=a?.info;
-  if(!a|| (i?.isFallbackAdapter??a.isFallbackAdapter)===true || /swiftshader|lavapipe|llvmpipe|software|warp/i.test([i?.vendor,i?.architecture,i?.description].join(" ")))throw Error("Апаратний WebGPU недоступний. Потрібен сумісний браузер і відеокарта.");
-  signal.throwIfAborted();
-  status("Завантажую модель Qwen. Перший запуск може потребувати кілька ГБ даних.");
-  ui.progress.hidden=false;ui.progress.removeAttribute("value");
-  const m=await Vox.load(refs[variant],{backend:"webgpu",hardwareOnly:true,cache:true,quant:"q8",dtype:"bf16",loadingSignal:signal,onProgress(_p,a,b){
-    if(!signal.aborted&&b){ui.progress.max=b;ui.progress.value=a;status("Завантаження ваг: "+Math.round(a/1e6)+" / "+Math.round(b/1e6)+" МБ");}
-  }});
-  if(signal.aborted||m.info.backend!=="webgpu"){m.dispose();signal.throwIfAborted();throw Error("Не вдалося запустити WebGPU.");}
-  model=m;loadedVariant=variant;
-  m.gpu?.device?.lost?.then(()=>{if(model===m){release();run?.abort();status("GPU стала недоступною. Спробуй повторити запуск.");sync();}});
-  return m;
+async function refresh(){
+ if(scanning||!hub?.open)return;
+ scanning=true;$("refresh").disabled=true;$("directoryStatus").textContent="Шукаю активні ефіри…";
+ try{
+  const found=new Map();
+  for(let i=0;i<slots.length;i+=4){
+   const batch=slots.slice(i,i+4);
+   const results=await Promise.all(batch.map(id=>id===host?.peer.id?Promise.resolve(info(host)):probe(id)));
+   batch.forEach((id,j)=>{if(results[j])found.set(id,results[j]);});
+  }
+  catalog=found;render();$("directoryStatus").textContent=found.size?"Оберіть ефір для перегляду.":"Наразі немає активних ефірів.";
+ }finally{scanning=false;$("refresh").disabled=false;}
 }
-async function generate(signal,file,start,variant,language,text){
-  Vox??=(await import("./gpu-pool/vox.mjs")).default;
-  signal.throwIfAborted();
-  status("Готую зразок голосу…");
-  const wav=await sampleWav(file,start,signal);
-  const m=await load(variant,signal);
-  signal.throwIfAborted();
-  ui.progress.hidden=false;ui.progress.removeAttribute("value");
-  status("Аналізую зразок голосу…");
-  const voice=await m.cloneVoice(wav,"",{language,maxSeconds:12,xvectorOnly:true,signal});
-  signal.throwIfAborted();status("Озвучую на твоїй відеокарті…");
-  const {pcm,sampleRate}=await m.synthesize(text,{voice,language,signal});
-  signal.throwIfAborted();
-  if(!pcm?.length)throw Error("Модель не повернула звук.");
-  outputUrl=URL.createObjectURL(Vox.wav(pcm,sampleRate));ui.output.src=outputUrl;ui.download.href=outputUrl;ui.result.hidden=false;
-  status("Озвучка готова. Модель залишається в пам'яті для повторної генерації.");
+function info(h){return {type:"info",title:h.title,nick:h.nick,viewers:h.watchers.size};}
+function hostInfo(h){if(host!==h)return;catalog.set(h.peer.id,info(h));render();$("subtitle").textContent=h.nick+" · "+h.watchers.size+"/"+MAX+" глядачів · "+(h.stream.getAudioTracks().length?"зі звуком":"без звуку");}
+function accept(h,c){
+ if(host!==h||!["livehub-directory","livehub-watch"].includes(c.label)){c.close();return;}
+ let used=false;
+ const timeout=setTimeout(()=>c.close(),12000);c.on("close",()=>clearTimeout(timeout));
+ c.on("error",()=>c.close());
+ c.on("data",d=>{
+  if(used||host!==h)return;used=true;
+  if(c.label==="livehub-directory"&&d?.type==="info"){c.send(info(h));return;}
+  if(c.label!=="livehub-watch"||d?.type!=="watch"||typeof d.token!=="string"||d.token.length>80){c.close();return;}
+  if(h.watchers.size>=MAX||h.watchers.has(c.peer)){c.send({type:"reject",reason:"Ефір заповнений або вже відкритий."});setTimeout(()=>c.close(),500);return;}
+  clearTimeout(timeout);
+  let call;try{call=h.peer.call(c.peer,h.stream,{metadata:{kind:"livehub",token:d.token}});}catch{c.close();return;}
+  if(!call){c.close();return;}
+  const entry={c,call};h.watchers.set(c.peer,entry);
+  const drop=()=>{if(h.watchers.get(c.peer)!==entry)return;h.watchers.delete(c.peer);try{call.close();c.close()}catch{}hostInfo(h);};
+  c.on("close",drop);call.on("close",drop);call.on("error",drop);c.on("error",drop);
+  c.send({type:"accepted",title:h.title,nick:h.nick});hostInfo(h);
+ });
 }
-$("voice-form").onsubmit=async e=>{
-  e.preventDefault();
-  if(run||!ui.media.files[0])return;
-  const text=ui.text.value.trim();if(!text){status("Введи текст для озвучки.");return;}
-  const args=[ui.media.files[0],Number(ui.start.value),ui.model.value,ui.language.value,text];
-  const controller=new AbortController();run=controller;sync();clearOutput();
-  try{
-    if(navigator.locks){await navigator.locks.request("ai-voice-local-generation",{ifAvailable:true},async lock=>{if(!lock)throw Error("Озвучка вже запущена в іншій вкладці.");await generate(controller.signal,...args);});}
-    else await generate(controller.signal,...args);
-  }catch(err){
-    if(controller.signal.aborted){release();status("Операцію скасовано. Модель вивантажено.");}
-    else{release();status("Помилка: "+(err?.message||String(err)));}
-  }finally{run=null;ui.progress.hidden=true;sync();}
-};
-window.addEventListener("pagehide",()=>{run?.abort();release();if(sampleUrl)URL.revokeObjectURL(sampleUrl);if(outputUrl)URL.revokeObjectURL(outputUrl);});
-sync();
-</script>
-</body>
-</html>
+function stopView(note="Перегляд завершено.",silent=false){
+ const v=view;view=null;if(v){clearTimeout(v.timer);try{v.call?.close();v.conn?.close()}catch{}}
+ $("leave").hidden=true;$("share").hidden=true;
+ if(!host){display(null,true,"Прямі трансляції","Обери активний ефір.");if(!silent)msg(note);}
+}
+async function watch(id){
+ if(host||starting){msg("Спочатку заверши власний ефір.");return;}
+ if(!hub?.open||!slots.includes(id)){msg("Служба підключення недоступна.");return;}
+ stopView("",true);
+ const token=crypto.randomUUID(),v={id,token};view=v;$("leave").hidden=false;
+ msg("Підключення до ефіру…");
+ try{
+  const c=hub.connect(id,{label:"livehub-watch",reliable:true});v.conn=c;
+  v.timer=setTimeout(()=>{if(view===v)stopView("Не вдалося отримати відео. Мережа може блокувати WebRTC.");},20000);
+  c.on("open",()=>c.send({type:"watch",token}));
+  c.on("data",d=>{if(view!==v)return;if(d?.type==="reject"){stopView(clean(d.reason,150));return;}if(d?.type==="accepted"){v.title=clean(d.title,80);v.nick=clean(d.nick,32);if(v.stream)showView(v);}});
+  c.on("close",()=>{if(view===v)stopView("Ефір або з’єднання завершено.");});c.on("error",()=>{if(view===v)stopView("Помилка підключення.");});
+ }catch(e){stopView(e.message);}
+}
+function showView(v){if(view!==v||!v.stream)return;clearTimeout(v.timer);display(v.stream,true,v.title||"Прямий ефір",v.nick||"Підключено");$("share").hidden=false;msg("Підключено. Натисни «Увімкнути звук», щоб слухати.");}
+function incoming(call){
+ const v=view;if(!v||call.peer!==v.id||call.metadata?.kind!=="livehub"||call.metadata?.token!==v.token||v.call){call.close();return;}
+ v.call=call;call.on("stream",stream=>{if(view!==v)return;v.stream=stream;showView(v);});call.on("close",()=>{if(view===v)stopView("Ефір завершено.");});call.on("error",()=>{if(view===v)stopView("Помилка відеопотоку.");});call.answer();
+}
+async function reserve(){
+ const candidates=[...slots].sort(()=>Math.random()-.5);
+ for(const id of candidates){try{return await openPeer(id);}catch(e){if(e?.type!=="unavailable-id")throw e;}}
+ throw Error("Усі 12 місць для трансляцій зайняті.");
+}
+function stopHost(note="Ефір завершено."){
+ if(ending)return;ending=true;
+ const h=host;host=null;if(h){
+  for(const e of h.watchers.values()){try{e.call.close();e.c.close()}catch{}}
+  h.watchers.clear();catalog.delete(h.peer.id);h.peer.destroy();
+  for(const s of h.sources)for(const t of s.getTracks())t.stop();for(const t of h.stream.getTracks())t.stop();h.ctx?.close().catch(()=>{});
+ }
+ $("stop").disabled=true;$("start").disabled=starting;$("share").hidden=true;
+ display(null,true,"Прямі трансляції","Обери ефір або почни власний.");msg(note);render();ending=false;
+}
+async function start(){
+ if(starting||host)return;
+ if(!Peer||!hub?.open){msg("Служба з’єднання ще недоступна.");return;}
+ if(!navigator.mediaDevices?.getDisplayMedia){msg("Для захоплення екрана потрібен сумісний браузер на комп’ютері.");return;}
+ const nick=clean($("nick").value,32),title=clean($("name").value,80);
+ if(!nick||!title){msg("Введи ім’я каналу та назву ефіру.");return;}
+ starting=true;$("start").disabled=true;stopView("",true);
+ let sources=[],ctx=null,peer=null,stream=null;
+ try{
+  const height=Number($("quality").value);
+  const screen=await navigator.mediaDevices.getDisplayMedia({video:{height:{ideal:height,max:height},frameRate:{ideal:30,max:30}},audio:$("systemAudio").checked});sources.push(screen);
+  let mic=null;if($("mic").checked){mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:false});sources.push(mic);}
+  const audioTracks=sources.flatMap(s=>s.getAudioTracks());
+  if(audioTracks.length>1){ctx=new AudioContext();await ctx.resume();const dest=ctx.createMediaStreamDestination();for(const t of audioTracks)ctx.createMediaStreamSource(new MediaStream([t])).connect(dest);stream=new MediaStream([...screen.getVideoTracks(),...dest.stream.getAudioTracks()]);}
+  else stream=new MediaStream([...screen.getVideoTracks(),...audioTracks]);
+  msg("Реєструю публічний ефір…");peer=await reserve();
+  if(screen.getVideoTracks()[0]?.readyState!=="live")throw Error("Поширення екрана зупинено.");
+  const h={peer,stream,sources,ctx,nick,title,watchers:new Map()};host=h;
+  peer.on("connection",c=>accept(h,c));peer.on("call",c=>c.close());peer.on("disconnected",()=>{if(host===h)stopHost("Втрачено зв’язок зі службою сигналізації.");});peer.on("error",e=>{if(host===h&&e.type!=="peer-unavailable")stopHost("Помилка ефіру: "+e.message);});
+  screen.getVideoTracks()[0].addEventListener("ended",()=>{if(host===h)stopHost();},{once:true});
+  display(stream,true,title,nick);hostInfo(h);$("stop").disabled=false;$("share").hidden=false;
+  msg(audioTracks.length?"Ти в прямому ефірі.":"Ти в ефірі без звуку: браузер не передав аудіодоріжку.");
+ }catch(e){peer?.destroy();for(const s of sources)for(const t of s.getTracks())t.stop();for(const t of stream?.getTracks()||[])t.stop();ctx?.close().catch(()=>{});msg("Не вдалося почати ефір: "+(e?.message||e));}
+ finally{starting=false;$("start").disabled=!!host;}
+}
+$("studioToggle").onclick=()=>{$("studio").hidden=!$("studio").hidden;if(!$("studio").hidden)$("studio").scrollIntoView({behavior:"smooth",block:"nearest"});};
+$("refresh").onclick=refresh;$("start").onclick=start;$("stop").onclick=()=>stopHost();$("leave").onclick=()=>stopView();
+$("unmute").onclick=async()=>{try{$("video").muted=false;await $("video").play();$("unmute").hidden=true;msg("Звук увімкнено.");}catch{msg("Увімкни звук у програвачі.");}};
+$("share").onclick=async()=>{const id=host?.peer.id||view?.id;if(!id)return;const url=new URL(location.href);url.search="";url.searchParams.set("live",id);try{await navigator.clipboard.writeText(url.href);msg("Посилання скопійовано. Воно веде на активний слот ефіру.");}catch{msg(url.href);}};
+window.addEventListener("pagehide",()=>{stopView("",true);if(host)stopHost();hub?.destroy();});
+async function init(){
+ if(!Peer){$("directoryStatus").textContent="Не вдалося завантажити PeerJS.";return;}
+ try{hub=await openPeer();hub.on("call",incoming);hub.on("connection",c=>c.close());hub.on("error",e=>{if(e.type!=="peer-unavailable")$("directoryStatus").textContent="Помилка сигналізації: "+e.message;});hub.on("disconnected",()=>{$("directoryStatus").textContent="З’єднання втрачено. Онови сторінку.";});
+ const id=new URLSearchParams(location.search).get("live");if(slots.includes(id))watch(id);
+ void refresh();setInterval(()=>{if(!document.hidden)void refresh();},18000);
+ }catch(e){$("directoryStatus").textContent="Служба з’єднання недоступна: "+e.message;}
+}
+init();
+</script></body></html>
