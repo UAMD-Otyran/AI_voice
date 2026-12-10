@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>AI Voice | Озвучка на твоїй GPU</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.mjs"></script>
+</head>
+<body><main>
+<header><p class="tag">AI VOICE / WEBGPU</p><h1>Твій голос.<br>Твоя відеокарта.</h1>
+<p>Клонуй голос із запису та озвучуй текст у браузері. Запис, текст і готовий WAV лишаються на твоєму пристрої.</p><p><a href="./pool.html">Спільна GPU: створити кімнату</a> · <a href="./remote.html">Озвучити на іншому компʼютері →</a></p></header>
+<section aria-labelledby="setup"><h2 id="setup">1. Підготуй модель</h2>
+<label for="variant">Модель Qwen3-TTS Base</label>
+<select id="variant"><option value="large">1.7B · пріоритет якості</option><option value="small">0.6B · легший варіант</option></select>
+<p class="small" id="traffic"></p>
+<p class="small" id="gpu" role="status">Перевіряю WebGPU…</p>
+<div class="buttons"><button type="button" id="load" disabled>Завантажити ваги й увімкнути GPU</button><button class="secondary" type="button" id="release" disabled>Звільнити GPU</button></div>
+<progress id="progress" max="1" hidden aria-label="Завантаження моделі"></progress>
+<p id="weightStatus" class="small" aria-live="off"></p>
+</section>
+<form id="form" aria-labelledby="clone"><h2 id="clone">2. Озвуч текст</h2>
+<label for="reference">Зразок голосу (беру перші 12 секунд)</label>
+<input id="reference" type="file" accept="audio/*,video/*" required>
+<label class="check"><input id="consent" type="checkbox" required> Це мій голос або я маю дозвіл на його використання.</label>
+<label for="transcript">Що сказано у зразку (необов’язково)</label>
+<textarea id="transcript" maxlength="800" rows="2" placeholder="Точний текст зразка"></textarea>
+<label for="text">Що озвучити</label>
+<textarea id="text" maxlength="400" rows="3" required></textarea>
+<label for="language">Мова озвучки</label>
+<select id="language"><option value="russian">Російська</option><option value="english">Англійська</option><option value="auto">Автовизначення</option></select>
+<div class="buttons"><button id="speak" disabled>Озвучити</button><button class="secondary" id="stop" type="button" disabled>Зупинити</button></div>
+<p id="status" role="status">Спочатку підготуй модель.</p>
+<audio id="audio" controls preload="none" hidden></audio>
+<a id="download" download="ai-voice.wav" hidden>Завантажити WAV</a>
+</form>
+<p class="small">Вага завантажується лише кнопкою. Генерація не перемикається на CPU чи сервер і не виконує завдань інших відвідувачів.</p>
+<noscript>Потрібен JavaScript, щоб запустити модель у браузері.</noscript>
+</main></body></html>

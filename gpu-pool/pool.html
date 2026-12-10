@@ -1,0 +1,33 @@
+<!doctype html><html lang="uk"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://huggingface.co https://*.huggingface.co https://*.hf.co; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer"><title>AI Voice | Спільна GPU</title>
+<link rel="stylesheet" href="./style.css"><script defer src="./peerjs.min.js"></script><script type="module" src="./pool.mjs"></script>
+</head><body><main>
+<p class="tag">AI VOICE / СПІЛЬНА GPU</p><h1>Озвучка на інших ПК</h1>
+<p>Створи кімнату або відкрий запрошення. Пристрої, які добровільно поділилися GPU, виконують різні озвучки паралельно. Їхня памʼять не обʼєднується.</p>
+<section id="controller">
+<h2>Керувати кімнатою</h2>
+<div class="buttons"><button id="start" type="button">Створити кімнату</button><button id="end" type="button" class="secondary" disabled>Закрити кімнату</button></div>
+<label for="invite">Спільне посилання для учасників</label><input id="invite" readonly>
+<button id="copy" type="button" class="secondary" disabled>Копіювати посилання</button>
+<p id="count" aria-live="polite"></p>
+<form id="submit"><h2>Черга озвучки</h2>
+<label for="reference">Зразок (беру перші 12 секунд)</label><input type="file" accept="audio/*,video/*" id="reference" required>
+<label for="transcript">Точний текст у зразку (необовʼязково)</label><textarea id="transcript" maxlength="800" rows="2"></textarea>
+<label for="text">Текст для озвучки</label><textarea id="text" maxlength="400" rows="3" required></textarea>
+<label for="language">Мова</label><select id="language"><option value="russian">Російська</option><option value="english">Англійська</option><option value="auto">Автовизначення</option></select>
+<label class="check"><input type="checkbox" id="sendConsent" required> Маю дозвіл на голос і дозволяю передати цей запис і текст доступному учаснику кімнати. Поширюю запрошення лише серед людей, яким довіряю.</label>
+<div class="buttons"><button id="enqueue" type="submit" disabled>Додати в чергу</button></div>
+</form><div id="jobs" aria-live="polite"></div>
+</section>
+<section id="volunteer" hidden><h2>Допомогти своєю GPU</h2>
+<p>Це необовʼязково. Після згоди ця вкладка завантажить ваги та виконуватиме до одного завдання за раз, поки ти не зупиниш участь або не закриєш вкладку.</p>
+<label for="variant">Модель</label><select id="variant"><option value="large">Qwen 1.7B · до 4,5 ГБ ваг</option><option value="small">Qwen 0.6B · до 2,5 ГБ ваг</option></select>
+<label class="check"><input type="checkbox" id="shareConsent"> Дозволяю цій вкладці використовувати мою GPU для запитів з цієї кімнати.</label>
+<div class="buttons"><button id="share" disabled>Поділитися GPU</button><button id="stopShare" class="secondary" disabled>Зупинити участь</button></div>
+</section>
+<p id="status" role="status"></p>
+<p class="small">PeerJS Cloud зʼєднує вкладки, але не рахує озвучку. Текст і звук ідуть напряму до вибраного учасника. Через деякі мережі пряме зʼєднання може не пройти. Вкладка керування має бути відкритою.</p>
+<p><a href="../">До основної озвучки</a> · <a href="./remote.html">Ручне зʼєднання двох ПК</a></p>
+</main></body></html>

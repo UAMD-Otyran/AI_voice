@@ -1,0 +1,39 @@
+<!doctype html><html lang="uk"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>AI Voice | Віддалена відеокарта</title><link rel="stylesheet" href="./style.css"><script type="module" src="./remote.mjs"></script>
+</head><body><main>
+<p class="tag">AI VOICE / ПРЯМЕ ЗʼЄДНАННЯ</p>
+<h1>Озвучка на іншому ПК</h1>
+<p>Відкрий цю сторінку на двох пристроях. На першому обери «Керувати», на другому «Надати GPU». Сайт не використовує GPU відвідувачів без їхньої дії.</p>
+<label for="role">Режим цього пристрою</label><select id="role"><option value="host">Керувати</option><option value="worker">Надати GPU</option></select>
+<section><h2>Зʼєднання</h2>
+<label class="check"><input type="checkbox" id="internet" checked> Зʼєднання через інтернет: дозволити STUN, який бачить IP. Для однієї мережі можна вимкнути.</label>
+<p id="instructions"></p>
+<label for="in">Вхідний код</label><textarea rows="2" id="in" maxlength="48000" spellcheck="false"></textarea>
+<div class="buttons"><button id="offer">Створити запрошення</button><button id="answer" hidden>Прийняти запрошення</button><button id="connect">Підʼєднати відповідь</button><button id="disconnect" class="secondary" disabled>Відʼєднати</button></div>
+<label for="out">Твій код</label><textarea rows="2" id="out" readonly></textarea>
+<button class="secondary" id="copy" disabled>Копіювати код</button>
+<p id="connection" role="status">Не підʼєднано.</p>
+<p class="small">Обмінюйся кодами приватно і тільки з тим, кому довіряєш. Через деякі мережі пряме зʼєднання не пройде: ретранслятора тут немає.</p>
+</section>
+<section id="worker" hidden><h2>Робота на твоїй GPU</h2>
+<p>Ваги завантажуються тільки після натискання. Скрипт приймає лише запити озвучки, по одному за раз, і кожен потребує твого підтвердження.</p>
+<label for="model">Модель</label><select id="model"><option value="large">Qwen 1.7B · до 4,5 ГБ ваг</option><option value="small">Qwen 0.6B · до 2,5 ГБ ваг</option></select>
+<div class="buttons"><button id="load">Завантажити модель</button><button class="secondary" id="release" disabled>Звільнити GPU</button></div>
+<p id="jobPreview" hidden></p>
+<div class="buttons"><button id="approve" disabled>Виконати озвучку</button><button class="secondary" id="decline" disabled>Відхилити / зупинити</button></div>
+</section>
+<form id="host"><section><h2>Запит на озвучку</h2>
+<label for="sample">Зразок голосу (перші 12 секунд)</label><input id="sample" type="file" accept="audio/*,video/*" required>
+<label for="transcript">Текст у зразку (необовʼязково)</label><textarea id="transcript" maxlength="800" rows="2"></textarea>
+<label for="text">Текст озвучки</label><textarea id="text" maxlength="400" rows="3" required></textarea>
+<label for="lang">Мова</label><select id="lang"><option value="russian">Російська</option><option value="english">Англійська</option><option value="auto">Автовизначення</option></select>
+<label class="check"><input id="consent" type="checkbox" required> Маю дозвіл на голос і погоджуюся надіслати зразок та текст безпосередньо підʼєднаному компʼютеру.</label>
+<div class="buttons"><button id="request" type="submit" disabled>Надіслати на інший ПК</button><button class="secondary" id="cancel" type="button" disabled>Скасувати</button></div>
+<audio controls id="audio" hidden></audio><a id="download" download="voice-remote.wav" hidden>Скачати WAV</a>
+</section></form>
+<p id="work" role="status">Очікую на підʼєднання.</p>
+<p><a href="./index.html">Озвучити на власній відеокарті</a></p>
+</main></body></html>
