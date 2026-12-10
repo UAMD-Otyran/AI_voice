@@ -6,19 +6,19 @@
 <body><header><div class="brand">◈ LiveHub</div><div class="actions"><button id="refresh" class="secondary">Оновити ефіри</button><button id="studioToggle">Почати ефір</button><span id="headerStatus" class="muted" role="status"></span></div></header>
 <div class="layout"><aside><div class="row"><h2>Активні ефіри</h2><span id="count" class="muted">0</span></div><div id="channels"></div><p id="directoryStatus" class="muted">Підключення…</p></aside>
 <main><div class="player"><video id="video" autoplay playsinline controls hidden></video><div id="placeholder" class="placeholder"><strong>Твій наступний ефір тут</strong>Обери трансляцію або почни власну.</div></div>
-<div class="panel"><div class="row"><h1 id="title">Прямі трансляції</h1><span id="liveBadge" class="live" hidden>LIVE</span></div><p id="subtitle" class="muted">Відео та звук передаються безпосередньо між пристроями.</p><div class="actions"><button id="unmute" hidden>Увімкнути звук</button><button id="leave" class="secondary" hidden>Вийти з ефіру</button><button id="share" class="secondary" hidden>Копіювати посилання</button></div><p id="status" class="notice" role="status" aria-live="polite"></p></div>
+<div class="panel"><div class="row"><h1 id="title">Прямі трансляції</h1><span id="liveBadge" class="live" hidden>LIVE</span></div><p id="subtitle" class="muted">Відео та звук передаються між пристроями напряму, а за потреби через TURN-ретранслятор.</p><div class="actions"><button id="unmute" hidden>Увімкнути звук</button><button id="leave" class="secondary" hidden>Вийти з ефіру</button><button id="share" class="secondary" hidden>Копіювати посилання</button></div><p id="status" class="notice" role="status" aria-live="polite"></p></div>
 <section class="panel" id="studio"><h2>Студія трансляцій</h2><div class="grid"><div><label for="nick">Ім’я каналу</label><input id="nick" maxlength="32" placeholder="Твій нік"></div><div><label for="name">Назва ефіру</label><input id="name" maxlength="80" placeholder="Наприклад, Minecraft"></div></div>
 <label for="quality">Якість</label><select id="quality"><option value="720">720p / 30 FPS</option><option value="1080">1080p / 30 FPS</option><option value="480">480p / 30 FPS</option></select>
 <label><input id="systemAudio" type="checkbox" checked> Звук екрана або вкладки (якщо браузер підтримує)</label><label><input id="mic" type="checkbox"> Додати мікрофон</label>
 <p class="muted">Екран і звук захоплюються тільки після твого дозволу. Ефір публічний, до 4 одночасних глядачів; кожен отримує окремий потік з твого пристрою. Переглянь, що саме ти поширюєш.</p>
 <div class="actions"><button id="start">Вийти в ефір</button><button id="stop" class="danger" disabled>Завершити ефір</button></div><p id="studioStatus" class="notice" role="status" aria-live="polite">Натисни «Вийти в ефір» та вибери екран.</p></section>
-<p class="muted" style="margin-top:18px">Версія LiveHub 1.0.3 · Без сервера відео: WebRTC + PeerJS. Сигналізація використовує зовнішню службу. Деякі мережі можуть блокувати прямі з’єднання. Не закривай вкладку під час ефіру.</p>
+<p class="muted" style="margin-top:18px">Версія LiveHub 1.0.4 · WebRTC + PeerJS. Пряме з’єднання пріоритетне; TURN використовується, якщо пряме недоступне. Зовнішні служби можуть мати обмеження. Не закривай вкладку під час ефіру.</p>
 </main></div>
 <script type="module">
 const $=id=>document.getElementById(id);
 const Peer=globalThis.peerjs?.Peer;
 const slots=Array.from({length:12},(_,i)=>"av-uamd-livehub-v1-"+(i+1));
-const config={secure:true,debug:0,config:{iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun.cloudflare.com:3478"}]}};
+const config={secure:true,debug:0}; // Keep PeerJS default STUN + TURN for different networks.
 const MAX=4;
 let hub=null,host=null,view=null,scanning=false,starting=false,ending=false,catalog=new Map();
 const msg=s=>{$("status").textContent=s;$("studioStatus").textContent=s;$("headerStatus").textContent=s;};
@@ -51,8 +51,11 @@ function render(){
 function probe(id){
  return new Promise(resolve=>{
   if(!hub||hub.destroyed){resolve(null);return;}
-  let c,done=false;const finish=d=>{if(done)return;done=true;clearTimeout(t);try{c?.close()}catch{}resolve(d);};
-  const t=setTimeout(()=>finish(null),2100);
+  let c,done=false;const finish=d=>{if(done)return;done=true;clearTimeout(t);peer.off("error",unavailable);try{c?.close()}catch{}resolve(d);};
+  const t=setTimeout(()=>finish(null),9000);
+  const peer=hub;
+  const unavailable=e=>{if(e?.type==="peer-unavailable"&&String(e.message).endsWith(id))finish(null);};
+  peer.on("error",unavailable);
   try{c=hub.connect(id,{label:"livehub-directory",reliable:true});}catch{finish(null);return;}
   c.on("open",()=>c.send({type:"info"}));
   c.on("data",d=>{if(d?.type==="info"&&typeof d.title==="string"&&typeof d.nick==="string")finish({title:clean(d.title,80),nick:clean(d.nick,32),viewers:Math.max(0,Math.min(MAX,Number(d.viewers)||0))});else finish(null)});
@@ -69,7 +72,7 @@ async function refresh(){
    const results=await Promise.all(batch.map(id=>id===host?.peer.id?Promise.resolve(info(host)):probe(id)));
    batch.forEach((id,j)=>{if(results[j])found.set(id,results[j]);});
   }
-  catalog=found;render();$("directoryStatus").textContent=found.size?"Оберіть ефір для перегляду.":"Наразі немає активних ефірів.";
+  catalog=found;render();$("directoryStatus").textContent=found.size?"Оберіть ефір для перегляду.":"Не знайдено доступних ефірів. Якщо друг уже в ефірі, попроси його скопіювати пряме посилання.";
  }finally{scanning=false;$("refresh").disabled=false;}
 }
 function info(h){return {type:"info",title:h.title,nick:h.nick,viewers:h.watchers.size};}
@@ -77,7 +80,7 @@ function hostInfo(h){if(host!==h)return;catalog.set(h.peer.id,info(h));render();
 function accept(h,c){
  if(host!==h||!["livehub-directory","livehub-watch"].includes(c.label)){c.close();return;}
  let used=false;
- const timeout=setTimeout(()=>c.close(),12000);c.on("close",()=>clearTimeout(timeout));
+ const timeout=setTimeout(()=>c.close(),20000);c.on("close",()=>clearTimeout(timeout));
  c.on("error",()=>c.close());
  c.on("data",d=>{
   if(used||host!==h)return;used=true;
@@ -106,7 +109,7 @@ async function watch(id){
  msg("Підключення до ефіру…");
  try{
   const c=hub.connect(id,{label:"livehub-watch",reliable:true});v.conn=c;
-  v.timer=setTimeout(()=>{if(view===v)stopView("Не вдалося отримати відео. Мережа може блокувати WebRTC.");},20000);
+  v.timer=setTimeout(()=>{if(view===v)stopView("Не вдалося отримати відео за 45 секунд. Перевір, що стример ще в ефірі; можливо, мережа блокує WebRTC або TURN.");},45000);
   c.on("open",()=>c.send({type:"watch",token}));
   c.on("data",d=>{if(view!==v)return;if(d?.type==="reject"){stopView(clean(d.reason,150));return;}if(d?.type==="accepted"){v.title=clean(d.title,80);v.nick=clean(d.nick,32);if(v.stream)showView(v);}});
   c.on("close",()=>{if(view===v)stopView("Ефір або з’єднання завершено.");});c.on("error",()=>{if(view===v)stopView("Помилка підключення.");});
@@ -164,11 +167,11 @@ async function start(){
 $("studioToggle").onclick=()=>{if(!host&&!starting)void start();};
 $("refresh").onclick=refresh;$("start").onclick=start;$("stop").onclick=()=>stopHost();$("leave").onclick=()=>stopView();
 $("unmute").onclick=async()=>{try{$("video").muted=false;await $("video").play();$("unmute").hidden=true;msg("Звук увімкнено.");}catch{msg("Увімкни звук у програвачі.");}};
-$("share").onclick=async()=>{const id=host?.peer.id||view?.id;if(!id)return;const url=new URL(location.href);url.search="";url.searchParams.set("live",id);try{await navigator.clipboard.writeText(url.href);msg("Посилання скопійовано. Воно веде на активний слот ефіру.");}catch{msg(url.href);}};
+$("share").onclick=async()=>{const id=host?.peer.id||view?.id;if(!id)return;const url=new URL(location.href);url.search="";url.searchParams.set("v","1.0.4");url.searchParams.set("live",id);try{await navigator.clipboard.writeText(url.href);msg("Посилання скопійовано. Воно веде на активний слот ефіру.");}catch{msg(url.href);}};
 window.addEventListener("pagehide",()=>{stopView("",true);if(host)stopHost();hub?.destroy();});
 async function init(){
  if(!Peer){$("directoryStatus").textContent="Не вдалося завантажити PeerJS.";return;}
- try{hub=await openPeer();hub.on("call",incoming);hub.on("connection",c=>c.close());hub.on("error",e=>{if(e.type!=="peer-unavailable")$("directoryStatus").textContent="Помилка сигналізації: "+e.message;});hub.on("disconnected",()=>{$("directoryStatus").textContent="З’єднання втрачено. Онови сторінку.";});
+ try{hub=await openPeer();hub.on("call",incoming);hub.on("connection",c=>c.close());hub.on("error",e=>{if(e.type==="peer-unavailable"){if(view&&String(e.message).endsWith(view.id))stopView("Цей ефір не знайдено або його вже завершено.");}else $("directoryStatus").textContent="Помилка сигналізації: "+e.message;});hub.on("disconnected",()=>{$("directoryStatus").textContent="З’єднання втрачено. Онови сторінку.";});
  const id=new URLSearchParams(location.search).get("live");if(slots.includes(id))watch(id);
  void refresh();setInterval(()=>{if(!document.hidden)void refresh();},18000);
  }catch(e){$("directoryStatus").textContent="Служба з’єднання недоступна: "+e.message;}
