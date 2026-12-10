@@ -7,11 +7,11 @@
 <div class="layout"><aside><div class="row"><h2>Активні ефіри</h2><span id="count" class="muted">0</span></div><div id="channels"></div><p id="directoryStatus" class="muted">Підключення…</p></aside>
 <main><div class="player"><video id="video" autoplay playsinline controls hidden></video><div id="placeholder" class="placeholder"><strong>Твій наступний ефір тут</strong>Обери трансляцію або почни власну.</div></div>
 <div class="panel"><div class="row"><h1 id="title">Прямі трансляції</h1><span id="liveBadge" class="live" hidden>LIVE</span></div><p id="subtitle" class="muted">Відео та звук передаються безпосередньо між пристроями.</p><div class="actions"><button id="unmute" hidden>Увімкнути звук</button><button id="leave" class="secondary" hidden>Вийти з ефіру</button><button id="share" class="secondary" hidden>Копіювати посилання</button></div><p id="status" class="notice" role="status" aria-live="polite"></p></div>
-<section class="panel" id="studio" hidden><h2>Студія трансляцій</h2><div class="grid"><div><label for="nick">Ім’я каналу</label><input id="nick" maxlength="32" placeholder="Твій нік"></div><div><label for="name">Назва ефіру</label><input id="name" maxlength="80" placeholder="Наприклад, Minecraft"></div></div>
+<section class="panel" id="studio"><h2>Студія трансляцій</h2><div class="grid"><div><label for="nick">Ім’я каналу</label><input id="nick" maxlength="32" placeholder="Твій нік"></div><div><label for="name">Назва ефіру</label><input id="name" maxlength="80" placeholder="Наприклад, Minecraft"></div></div>
 <label for="quality">Якість</label><select id="quality"><option value="720">720p / 30 FPS</option><option value="1080">1080p / 30 FPS</option><option value="480">480p / 30 FPS</option></select>
 <label><input id="systemAudio" type="checkbox" checked> Звук екрана або вкладки (якщо браузер підтримує)</label><label><input id="mic" type="checkbox"> Додати мікрофон</label>
 <p class="muted">Екран і звук захоплюються тільки після твого дозволу. Ефір публічний, до 4 одночасних глядачів; кожен отримує окремий потік з твого пристрою. Переглянь, що саме ти поширюєш.</p>
-<div class="actions"><button id="start">Вийти в ефір</button><button id="stop" class="danger" disabled>Завершити ефір</button></div></section>
+<div class="actions"><button id="start">Вийти в ефір</button><button id="stop" class="danger" disabled>Завершити ефір</button></div><p id="studioStatus" class="notice" role="status" aria-live="polite">Натисни «Вийти в ефір» та вибери екран.</p></section>
 <p class="muted" style="margin-top:18px">Без сервера відео: WebRTC + PeerJS. Сигналізація використовує зовнішню службу. Деякі мережі можуть блокувати прямі з’єднання. Не закривай вкладку під час ефіру.</p>
 </main></div>
 <script type="module">
@@ -21,7 +21,7 @@ const slots=Array.from({length:12},(_,i)=>"av-uamd-livehub-v1-"+(i+1));
 const config={secure:true,debug:0,config:{iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun.cloudflare.com:3478"}]}};
 const MAX=4;
 let hub=null,host=null,view=null,scanning=false,starting=false,ending=false,catalog=new Map();
-const msg=s=>$("status").textContent=s;
+const msg=s=>{$("status").textContent=s;$("studioStatus").textContent=s;};
 const clean=(s,n)=>typeof s==="string"?s.trim().slice(0,n):"";
 function openPeer(id){
  return new Promise((resolve,reject)=>{
@@ -134,30 +134,34 @@ function stopHost(note="Ефір завершено."){
 }
 async function start(){
  if(starting||host)return;
- if(!Peer||!hub?.open){msg("Служба з’єднання ще недоступна.");return;}
+ if(!Peer){msg("Бібліотека PeerJS не завантажилася. Онови сторінку.");return;}
  if(!navigator.mediaDevices?.getDisplayMedia){msg("Для захоплення екрана потрібен сумісний браузер на комп’ютері.");return;}
- const nick=clean($("nick").value,32),title=clean($("name").value,80);
- if(!nick||!title){msg("Введи ім’я каналу та назву ефіру.");return;}
- starting=true;$("start").disabled=true;stopView("",true);
+ const nick=clean($("nick").value,32)||"Канал "+crypto.randomUUID().slice(0,5),title=clean($("name").value,80)||"Прямий ефір";
+ $("nick").value=nick;$("name").value=title;
+ starting=true;$("start").disabled=true;stopView("",true);msg("Вибери екран або вкладку у вікні браузера.");
  let sources=[],ctx=null,peer=null,stream=null;
  try{
   const height=Number($("quality").value);
-  const screen=await navigator.mediaDevices.getDisplayMedia({video:{height:{ideal:height,max:height},frameRate:{ideal:30,max:30}},audio:$("systemAudio").checked});sources.push(screen);
+  const screen=await navigator.mediaDevices.getDisplayMedia({video:true,audio:$("systemAudio").checked});sources.push(screen);
+  try{await screen.getVideoTracks()[0].applyConstraints({height:{ideal:height,max:height},frameRate:{ideal:30,max:30}});}catch{}
   let mic=null;if($("mic").checked){mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:false});sources.push(mic);}
   const audioTracks=sources.flatMap(s=>s.getAudioTracks());
   if(audioTracks.length>1){ctx=new AudioContext();await ctx.resume();const dest=ctx.createMediaStreamDestination();for(const t of audioTracks)ctx.createMediaStreamSource(new MediaStream([t])).connect(dest);stream=new MediaStream([...screen.getVideoTracks(),...dest.stream.getAudioTracks()]);}
   else stream=new MediaStream([...screen.getVideoTracks(),...audioTracks]);
-  msg("Реєструю публічний ефір…");peer=await reserve();
+  display(stream,true,title,"Екран захоплено. Реєстрація ефіру…");$("liveBadge").hidden=true;
+  msg("Екран захоплено. Підключаюся до PeerJS…");peer=await reserve();
   if(screen.getVideoTracks()[0]?.readyState!=="live")throw Error("Поширення екрана зупинено.");
   const h={peer,stream,sources,ctx,nick,title,watchers:new Map()};host=h;
   peer.on("connection",c=>accept(h,c));peer.on("call",c=>c.close());peer.on("disconnected",()=>{if(host===h)stopHost("Втрачено зв’язок зі службою сигналізації.");});peer.on("error",e=>{if(host===h&&e.type!=="peer-unavailable")stopHost("Помилка ефіру: "+e.message);});
   screen.getVideoTracks()[0].addEventListener("ended",()=>{if(host===h)stopHost();},{once:true});
   display(stream,true,title,nick);hostInfo(h);$("stop").disabled=false;$("share").hidden=false;
   msg(audioTracks.length?"Ти в прямому ефірі.":"Ти в ефірі без звуку: браузер не передав аудіодоріжку.");
- }catch(e){peer?.destroy();for(const s of sources)for(const t of s.getTracks())t.stop();for(const t of stream?.getTracks()||[])t.stop();ctx?.close().catch(()=>{});msg("Не вдалося почати ефір: "+(e?.message||e));}
+ }catch(e){peer?.destroy();for(const s of sources)for(const t of s.getTracks())t.stop();for(const t of stream?.getTracks()||[])t.stop();ctx?.close().catch(()=>{});display(null,true,"Прямі трансляції","Обери ефір або почни власний.");
+  const hints={NotAllowedError:"Дозвіл на поширення екрана або мікрофона не надано. Натисни кнопку ще раз і підтвердь вибір.",NotReadableError:"Браузер не може прочитати вибране джерело. Спробуй інший екран або вкладку.",InvalidStateError:"Вкладка має бути активною. Натисни кнопку безпосередньо в ній."};
+  msg("Не вдалося почати ефір: "+(hints[e?.name]||e?.message||e)+" ["+(e?.type||e?.name||"error")+"]");}
  finally{starting=false;$("start").disabled=!!host;}
 }
-$("studioToggle").onclick=()=>{$("studio").hidden=!$("studio").hidden;if(!$("studio").hidden)$("studio").scrollIntoView({behavior:"smooth",block:"nearest"});};
+$("studioToggle").onclick=()=>{$("studio").hidden=false;$("studio").scrollIntoView({behavior:"smooth",block:"nearest"});$("start").focus({preventScroll:true});};
 $("refresh").onclick=refresh;$("start").onclick=start;$("stop").onclick=()=>stopHost();$("leave").onclick=()=>stopView();
 $("unmute").onclick=async()=>{try{$("video").muted=false;await $("video").play();$("unmute").hidden=true;msg("Звук увімкнено.");}catch{msg("Увімкни звук у програвачі.");}};
 $("share").onclick=async()=>{const id=host?.peer.id||view?.id;if(!id)return;const url=new URL(location.href);url.search="";url.searchParams.set("live",id);try{await navigator.clipboard.writeText(url.href);msg("Посилання скопійовано. Воно веде на активний слот ефіру.");}catch{msg(url.href);}};
