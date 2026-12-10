@@ -1,106 +1,144 @@
 <!doctype html>
-<html lang="ru">
+<html lang="uk">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#151b25">
-  <title>AI Voice · Озвучка голосом из записи</title>
-  <link rel="stylesheet" href="./style.css">
-  <script type="module" src="./voice.js?v=2"></script>
-  <link rel="stylesheet" href="./gpu-pool/public-pool.css">
-  <script defer src="./gpu-pool/peerjs.min.js"></script>
-  <script type="module" src="./gpu-pool/public-pool.mjs"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#151b25">
+<title>AI Voice · Локальна озвучка</title>
+<link rel="stylesheet" href="./style.css">
+<style>
+[hidden]{display:none!important} .secondary{background:#33465c;color:#eef3f8} .actions{display:flex;flex-wrap:wrap;gap:8px} progress{width:100%;accent-color:#8ff0c9} #status{white-space:pre-wrap;overflow-wrap:anywhere} #model,#start,#transcript{margin-bottom:12px} .hint{overflow-wrap:anywhere}
+</style>
 </head>
 <body>
-  <main>
-    <h1>Озвучка голосом из записи</h1>
-    <section id="gpu-public" lang="uk" hidden>
-      <form id="public-form">
-        <h2>Спільна GPU</h2>
-        <p class="hint">Без кімнат і запрошень. Натисни «Озвучити», і сайт сам знайде доступний ПК з відеокартою. Якщо вільних ПК немає, озвучка не почнеться.</p>
-        <label for="public-ref">Аудіо або відео зі зразком голосу</label>
-        <input id="public-ref" type="file" accept="audio/*,video/*,.mkv" required>
-        <p class="hint">До 25 МіБ, використовую перші 12 секунд.</p>
-        <label for="public-transcript">Точний текст зразка (необовʼязково)</label>
-        <textarea id="public-transcript" rows="2" maxlength="800"></textarea>
-        <label for="public-txt">Текст для озвучки</label>
-        <textarea id="public-txt" rows="3" maxlength="400" required></textarea>
-        <div class="gpu-grid">
-          <div><label for="public-language">Мова</label><select id="public-language"><option value="russian">Російська</option><option value="english">Англійська</option><option value="auto">Автовизначення</option></select></div>
-          <div><label for="public-quality">Модель</label><select id="public-quality"><option value="large">Тільки Qwen 1.7B</option><option value="any">Будь-яка доступна Qwen</option></select></div>
-        </div>
-        <label class="checkbox"><input id="public-sendPermit" type="checkbox" required> Маю дозвіл на голос і погоджуюся передати зразок та текст одному добровольцю, якого я можу не знати. Не надсилаю приватні записи.</label>
-        <button type="submit" id="public-make" disabled>Озвучити через спільну GPU</button>
-        <button type="button" class="gpu-secondary" id="public-cancel" disabled>Скасувати</button>
-        <p id="public-status" role="status"></p>
-        <section id="public-result" hidden>
-          <audio id="public-audio" controls preload="none"></audio>
-          <a id="public-wav" download="ai-voice.wav">Скачати WAV</a>
-        </section>
-      </form>
-    </details>
-      <section class="gpu-volunteer">
-        <h2>Хочеш поділитися своєю GPU?</h2>
-        <p class="hint">Необовʼязково. Ця вкладка прийматиме по одному запиту, лише поки ти дозволяєш. Кнопка «Зупинити» вимикає участь.</p>
-        <label for="public-model">Модель на твоєму ПК</label>
-        <select id="public-model"><option value="large">Qwen 1.7B · до 4,5 ГБ ваг</option><option value="small">Qwen 0.6B · до 2,5 ГБ ваг</option></select>
-        <label class="checkbox"><input id="public-givePermit" type="checkbox"> Дозволяю цій вкладці завантажити ваги й використовувати мою GPU для запитів спільного пулу.</label>
-        <button id="public-give" type="button" disabled>Поділитися GPU</button>
-        <button id="public-stop" class="gpu-secondary" type="button" disabled>Зупинити</button>
-        <p id="public-giveStatus" role="status"></p>
-      </section>
-      <p class="hint">Голос і текст не проходять через сервер синтезу. Вони передаються напряму обраному ПК. PeerJS та STUN допомагають пристроям встановити зʼєднання.</p>
-    </section>
-    <details id="cloud-providers" open>
-      <summary>Хмарні сервіси: Chatterbox і Qwen</summary>
-    <form id="voice-form">
-      <label for="media">Видео или аудио</label>
-      <input id="media" name="media" type="file" accept="video/*,audio/*,.mkv" required aria-describedby="sample-help">
-      <p class="hint" id="sample-help">До 50 МБ. Выберите фрагмент с чистой речью без музыки и других голосов.</p>
-      <section id="sample-preview" aria-labelledby="sample-title" hidden>
-        <h2 id="sample-title">Исходная запись</h2>
-        <video controls playsinline preload="metadata" hidden></video>
-        <audio controls preload="metadata" hidden></audio>
-        <p class="hint" id="preview-status" role="status"></p>
-      </section>
-
-      <label for="start">Начало фрагмента, секунды</label>
-      <input id="start" name="start" type="number" min="0" step="0.1" value="0" required aria-describedby="start-help">
-      <p class="hint" id="start-help">Для озвучки используется до 12 секунд записи с этого момента.</p>
-
-      <div id="model-settings" hidden>
-        <label for="model">Модель озвучки</label>
-        <select id="model" name="model">
-          <option value="chatterbox">Chatterbox</option>
-          <option value="qwen-fast">Qwen3-TTS 0.6B (быстрый)</option>
-          <option value="qwen">Qwen3-TTS 1.7B</option>
-        </select>
-        <div id="transcript-settings" hidden>
-          <label for="transcript">Что сказано в образце (необязательно)</label>
-          <textarea id="transcript" name="transcript" rows="2" maxlength="500" aria-describedby="transcript-help"></textarea>
-          <p class="hint" id="transcript-help">Введите точные слова из выбранного фрагмента, чтобы Qwen лучше передал голос и интонацию.</p>
-        </div>
-      </div>
-
-      <label for="text">Текст для озвучки</label>
-      <textarea id="text" name="text" maxlength="250" rows="4" placeholder="Введите фразу на русском языке" required></textarea>
-      <label class="checkbox">
-        <input type="checkbox" name="consent" value="true" required>
-        Я использую свой голос или получил разрешение владельца голоса.
-      </label>
-
-      <button type="submit">Озвучить этим голосом</button>
-      <p class="hint" id="public-provider" hidden>Для озвучки фрагмент записи и текст отправляются в выбранный сервис на Hugging Face. У бесплатных сервисов бывают очереди и лимиты.</p>
-
-      <p id="status" role="status" aria-live="polite"></p>
-      <button id="retry-chatterbox" type="button" hidden>Озвучить через Chatterbox</button>
-      <section id="result" hidden aria-labelledby="result-title">
-        <h2 id="result-title">Новая озвучка</h2>
-        <audio controls></audio>
-        <a download="ai-voice.wav">Скачать WAV</a>
-      </section>
-    </form>
-    </details>
-  </main>
+<main>
+<h1>AI Voice</h1>
+<p class="hint">Клонування голосу прямо в цій вкладці. Обчислення використовують оперативну пам'ять і WebGPU твого пристрою. Запис і текст не надсилаються іншим ПК або хмарному сервісу озвучки. Для першого завантаження ваг потрібен інтернет.</p>
+<form id="voice-form">
+<label for="media">Аудіо або відео зі зразком голосу</label>
+<input id="media" type="file" accept="audio/*,video/*,.mkv" required>
+<p class="hint">До 25 МіБ. Обери запис із чистою мовою.</p>
+<section id="sample-preview" hidden>
+<audio id="sample-audio" controls preload="metadata" hidden></audio>
+<video id="sample-video" controls playsinline preload="metadata" hidden></video>
+</section>
+<label for="start">Початок зразка, секунди</label>
+<input id="start" type="number" min="0" step="0.1" value="0" required>
+<p class="hint">Використовується до 12 секунд з обраного моменту.</p>
+<label for="model">Модель Qwen3-TTS</label>
+<select id="model"><option value="small">0.6B · менше навантаження</option><option value="large">1.7B · більша модель</option></select>
+<label for="language">Мова</label>
+<select id="language"><option value="russian">Російська</option><option value="english">Англійська</option><option value="auto">Автовизначення</option></select>
+<p class="hint">Українська не є окремою підтримуваною мовою цієї моделі.</p>
+<label for="transcript">Точний текст зразка (необов'язково)</label>
+<textarea id="transcript" rows="2" maxlength="800"></textarea>
+<label for="text">Текст для озвучки</label>
+<textarea id="text" rows="4" maxlength="400" required></textarea>
+<label class="checkbox"><input id="consent" type="checkbox" required> Використовую власний голос або маю дозвіл його власника.</label>
+<div class="actions">
+<button id="make" type="submit">Озвучити</button>
+<button id="cancel" type="button" class="secondary" disabled>Скасувати</button>
+<button id="release" type="button" class="secondary" disabled>Звільнити пам'ять</button>
+</div>
+<p id="status" role="status" aria-live="polite">Готово до запуску.</p>
+<progress id="progress" hidden></progress>
+<section id="result" hidden><h2>Нова озвучка</h2><audio id="output" controls></audio><a id="download" download="ai-voice.wav">Завантажити WAV</a></section>
+</form>
+</main>
+<script type="module">
+const $=id=>document.getElementById(id);
+const ui=Object.fromEntries("media start model language transcript text consent make cancel release status progress result output download".split(" ").map(k=>[k,$(k)]));
+const refs={small:"hf:Qwen/Qwen3-TTS-12Hz-0.6B-Base@5d83992436eae1d760afd27aff78a71d676296fc",large:"hf:Qwen/Qwen3-TTS-12Hz-1.7B-Base@fd4b254389122332181a7c3db7f27e918eec64e3"};
+let Vox=null, model=null, loadedVariant=null, run=null, sampleUrl=null, outputUrl=null;
+const status=s=>ui.status.textContent=s;
+function sync(){
+  const busy=!!run;
+  ui.make.disabled=busy||!ui.consent.checked;
+  ui.cancel.disabled=!busy||run?.signal.aborted;
+  ui.release.disabled=busy||!model;
+  for(const el of [ui.media,ui.start,ui.model,ui.language,ui.transcript,ui.text])el.disabled=busy;
+}
+function release(){
+  const previous=model;model=null;loadedVariant=null;
+  try{previous?.dispose();}catch{}
+}
+function clearOutput(){
+  ui.output.pause();ui.output.removeAttribute("src");ui.output.load();ui.download.removeAttribute("href");ui.result.hidden=true;
+  if(outputUrl)URL.revokeObjectURL(outputUrl);outputUrl=null;
+}
+ui.media.addEventListener("change",()=>{
+  const a=$("sample-audio"),v=$("sample-video"),f=ui.media.files[0];
+  for(const el of [a,v]){el.pause();el.removeAttribute("src");el.load();el.hidden=true;}
+  if(sampleUrl)URL.revokeObjectURL(sampleUrl);sampleUrl=null;
+  $("sample-preview").hidden=!f;
+  if(f){sampleUrl=URL.createObjectURL(f);const el=f.type.startsWith("video/")||/\.(mp4|webm|mkv|mov)$/i.test(f.name)?v:a;el.src=sampleUrl;el.hidden=false;}
+});
+ui.consent.onchange=()=>{if(!ui.consent.checked&&run)run.abort();sync();};
+ui.model.onchange=()=>{release();sync();status("Модель буде завантажена під час наступної озвучки.");};
+ui.cancel.onclick=()=>{run?.abort();status("Скасовую операцію…");sync();};
+ui.release.onclick=()=>{release();sync();status("Модель вивантажено. Ваги в кеші браузера можуть залишатися для наступного запуску.");};
+async function sampleWav(file,start,signal){
+  if(file.size>25*1024*1024)throw Error("Розмір зразка перевищує 25 МіБ.");
+  const ac=new AudioContext();let input;
+  try{input=await ac.decodeAudioData(await file.arrayBuffer());}finally{await ac.close();}
+  signal.throwIfAborted();
+  const rate=24000,len=Math.floor(Math.min(12,input.duration-start)*rate);
+  if(!Number.isFinite(len)||len<rate)throw Error("Від обраного початку потрібна хоча б 1 секунда звуку.");
+  const ctx=new OfflineAudioContext(1,len,rate),src=ctx.createBufferSource();
+  src.buffer=input;src.connect(ctx.destination);src.start(0,start);
+  const audio=await ctx.startRendering();signal.throwIfAborted();
+  return Vox.wav(audio.getChannelData(0),rate);
+}
+async function load(variant,signal){
+  if(model&&loadedVariant===variant)return model;
+  release();
+  status("Перевіряю WebGPU…");
+  const a=await navigator.gpu?.requestAdapter({powerPreference:"high-performance"}),i=a?.info;
+  if(!a|| (i?.isFallbackAdapter??a.isFallbackAdapter)===true || /swiftshader|lavapipe|llvmpipe|software|warp/i.test([i?.vendor,i?.architecture,i?.description].join(" ")))throw Error("Апаратний WebGPU недоступний. Потрібен сумісний браузер і відеокарта.");
+  signal.throwIfAborted();
+  status("Завантажую модель Qwen. Перший запуск може потребувати кілька ГБ даних.");
+  ui.progress.hidden=false;ui.progress.removeAttribute("value");
+  const m=await Vox.load(refs[variant],{backend:"webgpu",hardwareOnly:true,cache:true,quant:"q8",dtype:"bf16",loadingSignal:signal,onProgress(_p,a,b){
+    if(!signal.aborted&&b){ui.progress.max=b;ui.progress.value=a;status("Завантаження ваг: "+Math.round(a/1e6)+" / "+Math.round(b/1e6)+" МБ");}
+  }});
+  if(signal.aborted||m.info.backend!=="webgpu"){m.dispose();signal.throwIfAborted();throw Error("Не вдалося запустити WebGPU.");}
+  model=m;loadedVariant=variant;
+  m.gpu?.device?.lost?.then(()=>{if(model===m){release();run?.abort();status("GPU стала недоступною. Спробуй повторити запуск.");sync();}});
+  return m;
+}
+async function generate(signal,file,start,variant,language,transcript,text){
+  Vox??=(await import("./gpu-pool/vox.mjs")).default;
+  signal.throwIfAborted();
+  status("Готую зразок голосу…");
+  const wav=await sampleWav(file,start,signal);
+  const m=await load(variant,signal);
+  signal.throwIfAborted();
+  ui.progress.hidden=false;ui.progress.removeAttribute("value");
+  status("Аналізую зразок голосу…");
+  const voice=await m.cloneVoice(wav,transcript,{language,maxSeconds:12,xvectorOnly:!transcript,signal});
+  signal.throwIfAborted();status("Озвучую на твоїй відеокарті…");
+  const {pcm,sampleRate}=await m.synthesize(text,{voice,language,signal});
+  signal.throwIfAborted();
+  if(!pcm?.length)throw Error("Модель не повернула звук.");
+  outputUrl=URL.createObjectURL(Vox.wav(pcm,sampleRate));ui.output.src=outputUrl;ui.download.href=outputUrl;ui.result.hidden=false;
+  status("Озвучка готова. Модель залишається в пам'яті для повторної генерації.");
+}
+$("voice-form").onsubmit=async e=>{
+  e.preventDefault();
+  if(run||!ui.consent.checked||!ui.media.files[0])return;
+  const text=ui.text.value.trim();if(!text){status("Введи текст для озвучки.");return;}
+  const args=[ui.media.files[0],Number(ui.start.value),ui.model.value,ui.language.value,ui.transcript.value.trim(),text];
+  const controller=new AbortController();run=controller;sync();clearOutput();
+  try{
+    if(navigator.locks){await navigator.locks.request("ai-voice-local-generation",{ifAvailable:true},async lock=>{if(!lock)throw Error("Озвучка вже запущена в іншій вкладці.");await generate(controller.signal,...args);});}
+    else await generate(controller.signal,...args);
+  }catch(err){
+    if(controller.signal.aborted){release();status("Операцію скасовано. Модель вивантажено.");}
+    else{release();status("Помилка: "+(err?.message||String(err)));}
+  }finally{run=null;ui.progress.hidden=true;sync();}
+};
+window.addEventListener("pagehide",()=>{run?.abort();release();if(sampleUrl)URL.revokeObjectURL(sampleUrl);if(outputUrl)URL.revokeObjectURL(outputUrl);});
+sync();
+</script>
 </body>
 </html>
