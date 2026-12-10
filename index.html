@@ -7,7 +7,7 @@
 <title>AI Voice · Локальна озвучка</title>
 <link rel="stylesheet" href="./style.css">
 <style>
-[hidden]{display:none!important} .secondary{background:#33465c;color:#eef3f8} .actions{display:flex;flex-wrap:wrap;gap:8px} progress{width:100%;accent-color:#8ff0c9} #status{white-space:pre-wrap;overflow-wrap:anywhere} #model,#start,#transcript{margin-bottom:12px} .hint{overflow-wrap:anywhere}
+[hidden]{display:none!important} .secondary{background:#33465c;color:#eef3f8} .actions{display:flex;flex-wrap:wrap;gap:8px} progress{width:100%;accent-color:#8ff0c9} #status{white-space:pre-wrap;overflow-wrap:anywhere} #model,#start{margin-bottom:12px} .hint{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -30,11 +30,8 @@
 <label for="language">Мова</label>
 <select id="language"><option value="russian">Російська</option><option value="english">Англійська</option><option value="auto">Автовизначення</option></select>
 <p class="hint">Українська не є окремою підтримуваною мовою цієї моделі.</p>
-<label for="transcript">Точний текст зразка (необов'язково)</label>
-<textarea id="transcript" rows="2" maxlength="800"></textarea>
 <label for="text">Текст для озвучки</label>
 <textarea id="text" rows="4" maxlength="400" required></textarea>
-<label class="checkbox"><input id="consent" type="checkbox" required> Використовую власний голос або маю дозвіл його власника.</label>
 <div class="actions">
 <button id="make" type="submit">Озвучити</button>
 <button id="cancel" type="button" class="secondary" disabled>Скасувати</button>
@@ -47,16 +44,16 @@
 </main>
 <script type="module">
 const $=id=>document.getElementById(id);
-const ui=Object.fromEntries("media start model language transcript text consent make cancel release status progress result output download".split(" ").map(k=>[k,$(k)]));
+const ui=Object.fromEntries("media start model language text make cancel release status progress result output download".split(" ").map(k=>[k,$(k)]));
 const refs={small:"hf:Qwen/Qwen3-TTS-12Hz-0.6B-Base@5d83992436eae1d760afd27aff78a71d676296fc",large:"hf:Qwen/Qwen3-TTS-12Hz-1.7B-Base@fd4b254389122332181a7c3db7f27e918eec64e3"};
 let Vox=null, model=null, loadedVariant=null, run=null, sampleUrl=null, outputUrl=null;
 const status=s=>ui.status.textContent=s;
 function sync(){
   const busy=!!run;
-  ui.make.disabled=busy||!ui.consent.checked;
+  ui.make.disabled=busy;
   ui.cancel.disabled=!busy||run?.signal.aborted;
   ui.release.disabled=busy||!model;
-  for(const el of [ui.media,ui.start,ui.model,ui.language,ui.transcript,ui.text])el.disabled=busy;
+  for(const el of [ui.media,ui.start,ui.model,ui.language,ui.text])el.disabled=busy;
 }
 function release(){
   const previous=model;model=null;loadedVariant=null;
@@ -73,7 +70,6 @@ ui.media.addEventListener("change",()=>{
   $("sample-preview").hidden=!f;
   if(f){sampleUrl=URL.createObjectURL(f);const el=f.type.startsWith("video/")||/\.(mp4|webm|mkv|mov)$/i.test(f.name)?v:a;el.src=sampleUrl;el.hidden=false;}
 });
-ui.consent.onchange=()=>{if(!ui.consent.checked&&run)run.abort();sync();};
 ui.model.onchange=()=>{release();sync();status("Модель буде завантажена під час наступної озвучки.");};
 ui.cancel.onclick=()=>{run?.abort();status("Скасовую операцію…");sync();};
 ui.release.onclick=()=>{release();sync();status("Модель вивантажено. Ваги в кеші браузера можуть залишатися для наступного запуску.");};
@@ -106,7 +102,7 @@ async function load(variant,signal){
   m.gpu?.device?.lost?.then(()=>{if(model===m){release();run?.abort();status("GPU стала недоступною. Спробуй повторити запуск.");sync();}});
   return m;
 }
-async function generate(signal,file,start,variant,language,transcript,text){
+async function generate(signal,file,start,variant,language,text){
   Vox??=(await import("./gpu-pool/vox.mjs")).default;
   signal.throwIfAborted();
   status("Готую зразок голосу…");
@@ -115,7 +111,7 @@ async function generate(signal,file,start,variant,language,transcript,text){
   signal.throwIfAborted();
   ui.progress.hidden=false;ui.progress.removeAttribute("value");
   status("Аналізую зразок голосу…");
-  const voice=await m.cloneVoice(wav,transcript,{language,maxSeconds:12,xvectorOnly:!transcript,signal});
+  const voice=await m.cloneVoice(wav,"",{language,maxSeconds:12,xvectorOnly:true,signal});
   signal.throwIfAborted();status("Озвучую на твоїй відеокарті…");
   const {pcm,sampleRate}=await m.synthesize(text,{voice,language,signal});
   signal.throwIfAborted();
@@ -125,9 +121,9 @@ async function generate(signal,file,start,variant,language,transcript,text){
 }
 $("voice-form").onsubmit=async e=>{
   e.preventDefault();
-  if(run||!ui.consent.checked||!ui.media.files[0])return;
+  if(run||!ui.media.files[0])return;
   const text=ui.text.value.trim();if(!text){status("Введи текст для озвучки.");return;}
-  const args=[ui.media.files[0],Number(ui.start.value),ui.model.value,ui.language.value,ui.transcript.value.trim(),text];
+  const args=[ui.media.files[0],Number(ui.start.value),ui.model.value,ui.language.value,text];
   const controller=new AbortController();run=controller;sync();clearOutput();
   try{
     if(navigator.locks){await navigator.locks.request("ai-voice-local-generation",{ifAvailable:true},async lock=>{if(!lock)throw Error("Озвучка вже запущена в іншій вкладці.");await generate(controller.signal,...args);});}
