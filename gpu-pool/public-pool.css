@@ -1,0 +1,11 @@
+#gpu-public [hidden],#gpu-public[hidden]{display:none!important}
+#gpu-public label:not(.checkbox){margin-top:.8rem}
+#gpu-public .hint{margin-bottom:.7rem}
+#gpu-public .gpu-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#gpu-public .gpu-volunteer{border:1px solid #42526a;border-radius:16px;padding:clamp(16px,5vw,25px);margin-top:16px;background:#1c2634}
+#gpu-public .gpu-secondary{color:#eef3f8;background:#33465c}
+#public-result a{color:#8ff0c9}
+#public-status:empty,#public-giveStatus:empty{display:none}
+#cloud-providers{margin-top:24px}
+#cloud-providers summary{cursor:pointer;color:#bdd0db}
+@media(max-width:450px){#gpu-public .gpu-grid{grid-template-columns:1fr;gap:0}#gpu-public button{width:100%}}

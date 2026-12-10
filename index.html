@@ -7,11 +7,52 @@
   <title>AI Voice · Озвучка голосом из записи</title>
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./voice.js?v=2"></script>
+  <link rel="stylesheet" href="./gpu-pool/public-pool.css">
+  <script defer src="./gpu-pool/peerjs.min.js"></script>
+  <script type="module" src="./gpu-pool/public-pool.mjs"></script>
 </head>
 <body>
   <main>
     <h1>Озвучка голосом из записи</h1>
-    <p class="hint"><a href="https://uamd-otyran.github.io/AI_voice/gpu-pool/pool.html">Спільна GPU: озвучка на інших ПК</a></p>
+    <section id="gpu-public" lang="uk" hidden>
+      <form id="public-form">
+        <h2>Спільна GPU</h2>
+        <p class="hint">Без кімнат і запрошень. Натисни «Озвучити», і сайт сам знайде доступний ПК з відеокартою. Якщо вільних ПК немає, озвучка не почнеться.</p>
+        <label for="public-ref">Аудіо або відео зі зразком голосу</label>
+        <input id="public-ref" type="file" accept="audio/*,video/*,.mkv" required>
+        <p class="hint">До 25 МіБ, використовую перші 12 секунд.</p>
+        <label for="public-transcript">Точний текст зразка (необовʼязково)</label>
+        <textarea id="public-transcript" rows="2" maxlength="800"></textarea>
+        <label for="public-txt">Текст для озвучки</label>
+        <textarea id="public-txt" rows="3" maxlength="400" required></textarea>
+        <div class="gpu-grid">
+          <div><label for="public-language">Мова</label><select id="public-language"><option value="russian">Російська</option><option value="english">Англійська</option><option value="auto">Автовизначення</option></select></div>
+          <div><label for="public-quality">Модель</label><select id="public-quality"><option value="large">Тільки Qwen 1.7B</option><option value="any">Будь-яка доступна Qwen</option></select></div>
+        </div>
+        <label class="checkbox"><input id="public-sendPermit" type="checkbox" required> Маю дозвіл на голос і погоджуюся передати зразок та текст одному добровольцю, якого я можу не знати. Не надсилаю приватні записи.</label>
+        <button type="submit" id="public-make" disabled>Озвучити через спільну GPU</button>
+        <button type="button" class="gpu-secondary" id="public-cancel" disabled>Скасувати</button>
+        <p id="public-status" role="status"></p>
+        <section id="public-result" hidden>
+          <audio id="public-audio" controls preload="none"></audio>
+          <a id="public-wav" download="ai-voice.wav">Скачати WAV</a>
+        </section>
+      </form>
+    </details>
+      <section class="gpu-volunteer">
+        <h2>Хочеш поділитися своєю GPU?</h2>
+        <p class="hint">Необовʼязково. Ця вкладка прийматиме по одному запиту, лише поки ти дозволяєш. Кнопка «Зупинити» вимикає участь.</p>
+        <label for="public-model">Модель на твоєму ПК</label>
+        <select id="public-model"><option value="large">Qwen 1.7B · до 4,5 ГБ ваг</option><option value="small">Qwen 0.6B · до 2,5 ГБ ваг</option></select>
+        <label class="checkbox"><input id="public-givePermit" type="checkbox"> Дозволяю цій вкладці завантажити ваги й використовувати мою GPU для запитів спільного пулу.</label>
+        <button id="public-give" type="button" disabled>Поділитися GPU</button>
+        <button id="public-stop" class="gpu-secondary" type="button" disabled>Зупинити</button>
+        <p id="public-giveStatus" role="status"></p>
+      </section>
+      <p class="hint">Голос і текст не проходять через сервер синтезу. Вони передаються напряму обраному ПК. PeerJS та STUN допомагають пристроям встановити зʼєднання.</p>
+    </section>
+    <details id="cloud-providers" open>
+      <summary>Хмарні сервіси: Chatterbox і Qwen</summary>
     <form id="voice-form">
       <label for="media">Видео или аудио</label>
       <input id="media" name="media" type="file" accept="video/*,audio/*,.mkv" required aria-describedby="sample-help">
@@ -59,6 +100,7 @@
         <a download="ai-voice.wav">Скачать WAV</a>
       </section>
     </form>
+    </details>
   </main>
 </body>
 </html>
